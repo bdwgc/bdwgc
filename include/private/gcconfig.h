@@ -3796,6 +3796,19 @@ extern GC_VAR_ATTR ptr_t GC_data_start;
 #  define MSGBOX_ON_ERROR
 #endif
 
+/*
+ * Use a persistent heap-wide header cache during marking.  Parallel marking
+ * uses private per-call caches instead: concurrent updates to a shared cache
+ * would require synchronization and could cause cache-line contention between
+ * markers; small configurations also use per-call caches to avoid the larger
+ * persistent array.
+ */
+#if !defined(PARALLEL_MARK) && !defined(SMALL_CONFIG) \
+    && !defined(DONT_USE_PERSISTENT_HDR_CACHE)        \
+    && !defined(USE_PERSISTENT_HDR_CACHE)
+#  define USE_PERSISTENT_HDR_CACHE
+#endif
+
 #ifndef STRTOULL
 #  if defined(_WIN64) && !defined(__GNUC__)
 #    define STRTOULL _strtoui64

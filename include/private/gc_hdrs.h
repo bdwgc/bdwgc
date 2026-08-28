@@ -74,11 +74,54 @@ typedef struct hce {
   hdr *hce_hdr;
 } hdr_cache_entry;
 
-#define HDR_CACHE_SIZE 8 /*< a power of two */
+/*
+ * The size, in elements, of the direct-mapped cache that stores
+ * heap-block-to-header mappings used during marking.  The misses this cache
+ * takes during marking are capacity misses, not cold-start ones, so its size
+ * is what decides the hit rate.  The shared cache is zeroed only when a block
+ * mapping changes, which is what makes this size affordable; a per-call cache
+ * had to stay tiny because every call zeroed it.  Tuned by measurement.
+ * Must be a power of two.
+ */
+#ifndef HDR_CACHE_SIZE
+#  ifdef USE_PERSISTENT_HDR_CACHE
+#    define HDR_CACHE_SIZE 64
+#  else
+#    define HDR_CACHE_SIZE 8
+#  endif
+#endif
 
-#define DECLARE_HDR_CACHE hdr_cache_entry hdr_cache[HDR_CACHE_SIZE]
-
-#define INIT_HDR_CACHE BZERO(hdr_cache, sizeof(hdr_cache))
+#ifdef USE_PERSISTENT_HDR_CACHE
+/*
+ * Resolve the per-heap cache once per call instead of zeroing a fresh one;
+ * entries then survive across calls, so a referent looked up by one call is
+ * still a hit for the next one.
+ */
+#  define DECLARE_HDR_CACHE \
+    hdr_cache_entry *const hdr_cache = GC_shared_hdr_cache
+#  define INIT_HDR_CACHE (void)0
+/*
+ * Drop every cached block-to-header mapping.  Two kinds of events require
+ * this, and both are block-level, i.e. orders of magnitude rarer than the
+ * pointer marking the cache serves:
+ * - a mapping is created or destroyed (`GC_install_header`, etc.);
+ * - a block becomes free (`GC_freehblk`).
+ *
+ * A cache hit deliberately skips the checks `GC_header_cache_miss` performs,
+ * `HBLK_IS_FREE()` among them, so an entry cached while the block was in use
+ * would let a later mark phase push the contents of a free block.
+ */
+#  define INVALIDATE_HDR_CACHE() \
+    BZERO(GC_shared_hdr_cache, sizeof(GC_shared_hdr_cache))
+#else
+/*
+ * Keep a private per-call cache to avoid ping-pong or the need of
+ * a synchronization between marker threads.
+ */
+#  define DECLARE_HDR_CACHE hdr_cache_entry hdr_cache[HDR_CACHE_SIZE]
+#  define INIT_HDR_CACHE BZERO(hdr_cache, sizeof(hdr_cache))
+#  define INVALIDATE_HDR_CACHE() (void)0
+#endif
 
 #define HCE(h) (hdr_cache + ((ADDR(h) >> LOG_HBLKSIZE) & (HDR_CACHE_SIZE - 1)))
 
