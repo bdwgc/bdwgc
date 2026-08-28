@@ -313,6 +313,12 @@ GC_install_header(const struct hblk *h)
   if (UNLIKELY(!get_index(ADDR(h))))
     return NULL;
 
+  /*
+   * This function and the friends below are the ones where a block-to-header
+   * mapping is created or destroyed; see `INVALIDATE_HDR_CACHE` definition.
+   */
+  INVALIDATE_HDR_CACHE();
+
   result = alloc_hdr();
   if (LIKELY(result != NULL)) {
     GC_ASSERT(!IS_FORWARDING_ADDR_OR_NIL(result));
@@ -339,6 +345,7 @@ GC_install_counts(struct hblk *h, size_t sz /* bytes */)
   if (!get_index(ADDR(h) + sz - 1))
     return FALSE;
 
+  INVALIDATE_HDR_CACHE();
   GC_ASSERT(!IS_FORWARDING_ADDR_OR_NIL(HDR(h)));
   for (hbp = h + 1; ADDR_LT((ptr_t)hbp, (ptr_t)h + sz); hbp++) {
     word i = (word)HBLK_PTR_DIFF(hbp, h);
@@ -352,6 +359,8 @@ GC_INNER void
 GC_remove_header(const struct hblk *h)
 {
   hdr **ha;
+
+  INVALIDATE_HDR_CACHE();
   GET_HDR_ADDR(h, ha);
   free_hdr(*ha);
   *ha = NULL;
@@ -364,6 +373,8 @@ GC_remove_counts(const struct hblk *h, size_t sz /* bytes */)
 
   if (sz <= HBLKSIZE)
     return;
+
+  INVALIDATE_HDR_CACHE();
   if (NULL == HDR(h + 1)) {
 #ifdef GC_ASSERTIONS
     for (hbp = h + 2; ADDR_LT((ptr_t)hbp, (ptr_t)h + sz); hbp++) {

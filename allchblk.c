@@ -1274,6 +1274,13 @@ GC_freehblk(struct hblk *hbp)
   hdr *hhdr, *prevhdr, *nexthdr;
   size_t size;
 
+  /*
+   * This block is about to become free.  Although `GC_remove_counts()`
+   * invalidates the cache too, that invalidation is conceptually for
+   * a different reason: the block-to-header mapping is being removed.
+   */
+  INVALIDATE_HDR_CACHE();
+
   GET_HDR(hbp, hhdr);
   GC_ASSERT(NULL == hhdr->hb_valid_ds_bitmap);
   size = HBLKSIZE * OBJ_SZ_TO_BLOCKS(hhdr->hb_sz);

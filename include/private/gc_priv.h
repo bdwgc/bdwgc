@@ -2552,6 +2552,16 @@ struct _GC_arrays {
   CLOCK_TYPE _start_time;
 #endif
 
+#ifdef USE_PERSISTENT_HDR_CACHE
+/*
+ * The marking header cache, shared by `GC_mark_from()` and by every mark
+ * procedure.  Living per heap instead of per call lets entries survive across
+ * calls, so a referent looked up by one call can still be a hit for the next.
+ */
+#  define GC_shared_hdr_cache GC_arrays._shared_hdr_cache
+  hdr_cache_entry _shared_hdr_cache[HDR_CACHE_SIZE];
+#endif
+
 #ifndef ANY_MSWIN
   /*
    * The hash table header.  Used only to check whether a range
