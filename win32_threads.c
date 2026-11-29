@@ -1678,23 +1678,23 @@ GC_win32_start_inner(struct GC_stack_base *sb, void *arg)
 #  endif
   GC_free(arg);
 
-  /*
-   * Clear the thread entry even if we exit with an exception.
-   * This is probably pointless, since an uncaught exception is
-   * supposed to result in the process being killed.
-   */
-#  ifndef NO_SEH_AVAILABLE
+#  if !defined(NO_SEH_AVAILABLE) && !defined(USE_ASM_SEH)
   ret = NULL; /*< to avoid "might be uninitialized" compiler warning */
 #    if GC_CLANG_PREREQ(3, 6)
 #      pragma GCC diagnostic push
 #      pragma GCC diagnostic ignored "-Wlanguage-extension-token"
 #    endif
+  /*
+   * Clear the thread entry even if we exit with an exception.
+   * This is probably pointless, since an uncaught exception is
+   * supposed to result in the process being killed.
+   */
   __try
 #  endif
   {
     ret = NUMERIC_TO_VPTR(start_routine(start_arg));
   }
-#  ifndef NO_SEH_AVAILABLE
+#  if !defined(NO_SEH_AVAILABLE) && !defined(USE_ASM_SEH)
   __finally
 #    if GC_CLANG_PREREQ(3, 6)
 #      pragma GCC diagnostic pop
