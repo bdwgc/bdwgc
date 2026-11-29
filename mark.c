@@ -465,7 +465,16 @@ GC_get_on_mark_stack_empty(void)
  * handler, in case of a root segment is unmapped by the OS asynchronously.
  * Note that this code should never generate an incremental GC write fault.
  */
-STATIC GC_bool
+STATIC
+#  ifdef USE_ASM_SEH
+/*
+ * Ensure that the frame of `GC_mark_some()` is not omitted (besides passing
+ * `-fno-omit-frame-pointer` to the compiler), so that the manual unwinding
+ * performed by `mark_ex_handler()` works as expected.
+ */
+GC_ATTR_NOINLINE
+#  endif
+GC_bool
 GC_mark_some_inner(ptr_t cold_gc_frame)
 #else
 GC_INNER GC_bool
@@ -625,10 +634,53 @@ GC_INNER GC_bool GC_parallel_mark_disabled = FALSE;
 #endif
 
 #ifdef WRAP_MARK_SOME
+#  ifdef USE_ASM_SEH
+#    include <excpt.h> /*< for `EXCEPTION_DISPOSITION`, etc. */
+
+/*
+ * The registration record placed on the `TEB` exception chain (`fs:0`).
+ * It mimics `EXCEPTION_REGISTRATION` of `excpt.h` file but the `handler`
+ * field is of the `__cdecl` function pointer type as the system invokes
+ * the frame-based exception handler using `__cdecl` on x86 (see also
+ * `_except_handler` declaration in `excpt.h` file).
+ */
+typedef struct {
+  void *prev; /*< the previous record of the `fs:0` chain */
+  EXCEPTION_DISPOSITION(__cdecl *handler)(struct _EXCEPTION_RECORD *, void *,
+                                          struct _CONTEXT *, void *);
+  void *alt_path; /*< the address of the recovery code */
+} ext_ex_regn;
+
+static EXCEPTION_DISPOSITION __cdecl
+mark_ex_handler(struct _EXCEPTION_RECORD *ex_rec, void *est_frame,
+                struct _CONTEXT *context, void *disp_ctxt)
+{
+  UNUSED_ARG(disp_ctxt);
+  if (!IS_WRAP_MARK_EXCEPTION(ex_rec->ExceptionCode))
+    return ExceptionContinueSearch;
+
+  /*
+   * Unwind from the inner function assuming the standard function prologue
+   * (i.e. the collector is expected to be built with `-fno-omit-frame-pointer`
+   * compiler option in this case).
+   */
+  context->Esp = context->Ebp;
+  context->Ebp = *((DWORD *)context->Esp);
+  context->Esp -= 2 * sizeof(DWORD);
+
+  /* Resume execution at the "real" handler within the wrapper function. */
+  context->Eip = (DWORD)(((ext_ex_regn *)est_frame)->alt_path);
+  return ExceptionContinueExecution;
+}
+#  endif
+
 GC_INNER GC_bool
 GC_mark_some(ptr_t cold_gc_frame)
 {
   GC_bool ret_val;
+#  ifdef USE_ASM_SEH
+  ext_ex_regn er;
+#  endif
 
   if (GC_no_dls) {
     ret_val = GC_mark_some_inner(cold_gc_frame);
@@ -649,7 +701,37 @@ GC_mark_some(ptr_t cold_gc_frame)
      * and disappears while we are marking it.  This seems extremely
      * difficult to avoid otherwise.
      */
-#  ifndef NO_SEH_AVAILABLE
+#  ifdef USE_ASM_SEH
+    /*
+     * Manually install an exception handler since GCC does not support
+     * Structured Exception Handling (SEH) on Windows.
+     */
+#    if GC_GNUC_PREREQ(4, 7) || GC_CLANG_PREREQ(3, 3)
+#      pragma GCC diagnostic push
+    /* Suppress "taking the address of label is non-standard" warning. */
+#      if defined(__clang__) || GC_GNUC_PREREQ(6, 0)
+#        pragma GCC diagnostic ignored "-Wpedantic"
+#      else
+#        pragma GCC diagnostic ignored "-pedantic"
+#      endif
+    er.alt_path = &&handle_ex;
+#      pragma GCC diagnostic pop
+#    else
+    er.alt_path = &&handle_ex;
+#    endif
+    er.handler = mark_ex_handler;
+    __asm__ __volatile__("movl %%fs:0, %0" : "=r"(er.prev));
+    __asm__ __volatile__("movl %0, %%fs:0" : : "r"(&er));
+    ret_val = GC_mark_some_inner(cold_gc_frame);
+    /*
+     * Prevent GCC from considering the following code unreachable and
+     * thus eliminating it.
+     */
+    if (0 == er.alt_path)
+      goto handle_ex;
+    /* Uninstall the exception handler. */
+    __asm__ __volatile__("mov %0, %%fs:0" : : "r"(er.prev));
+#  elif !defined(NO_SEH_AVAILABLE)
 #    if GC_CLANG_PREREQ(3, 6)
 #      pragma GCC diagnostic push
 #      pragma GCC diagnostic ignored "-Wlanguage-extension-token"
@@ -687,7 +769,10 @@ GC_mark_some(ptr_t cold_gc_frame)
 
 handle_ex:
   /* Exception handler starts here for all cases. */
-#  if defined(NO_SEH_AVAILABLE)
+#  ifdef USE_ASM_SEH
+  /* Uninstall the exception handler (which is still on the chain). */
+  __asm__ __volatile__("mov %0, %%fs:0" : : "r"(er.prev));
+#  elif defined(NO_SEH_AVAILABLE)
   GC_reset_fault_handler();
 #  endif
   {

@@ -522,6 +522,13 @@ with the implicitly turned on DllMain-based approach of threads registering.
 Only for compatibility and for the case when it is not possible to call
 `GC_use_threads_discovery()` early (before other garbage collector calls).
 
+`USE_ASM_SEH` (Win32 gcc/x86 only) - Use the asm implementation of the Windows
+SEH (structured exception handling) `__try`/`__except` instead of the
+`AddVectoredExceptionHandler`/`longjmp`-based approach to recover from faults
+in `GC_mark_some()`.  Requires the collector (or `mark.c` file, at least) to
+be built with GCC/Clang `-fno-omit-frame-pointer` option (the implementation
+relies on the standard function prologue and a non-omitted frame pointer).
+
 `USE_PROC_FOR_LIBRARIES` (Linux and Solaris only) - Causes the collector to
 treat writable memory mappings (as reported by `/proc`) as roots, if it does
 not have other information about them.  It no longer traverses dynamic loader
