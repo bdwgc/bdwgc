@@ -133,9 +133,9 @@ environment:
     - TARGET: mingw-shared-no-make
       CFLAGS_EXTRA: >-
         -D GC_THREADS -D GC_ASSERTIONS -D ENABLE_DISCLAIM -D GC_GCJ_SUPPORT
-        -D GC_PREFER_MPROTECT_VDB -D GC_CALL=__stdcall
-        -D GC_CALLBACK=__fastcall -D CONSOLE_LOG -D NO_MSGBOX_ON_ERROR
-        -D USE_RWLOCK -D _WIN32_WINNT=0x0600
+        -D GC_PREFER_MPROTECT_VDB -D USE_ASM_SEH -fno-omit-frame-pointer
+        -D GC_CALL=__stdcall -D GC_CALLBACK=__fastcall -D CONSOLE_LOG
+        -D NO_MSGBOX_ON_ERROR -D USE_RWLOCK -D _WIN32_WINNT=0x0600
     - TARGET: mingw-shared-no-make
       CFLAGS_EXTRA: >-
         -Os -D DONT_USE_ATEXIT -D GC_DISABLE_SNPRINTF -D GC_NO_DEINIT
