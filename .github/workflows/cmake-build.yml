@@ -7,8 +7,7 @@ name: cmake build
 jobs:
   build:
     name: >-
-      ${{ matrix.os }}
-      ${{ matrix.c_compiler }}
+      ${{ matrix.os }} ${{ matrix.c_compiler }} -m${{ matrix.m_abi }}
       thr:${{ matrix.threads }}
       rwlock:${{ matrix.rwlock }}
       redir:${{ matrix.redirect_malloc }}
@@ -30,6 +29,7 @@ jobs:
           - windows-11-arm
           - windows-latest
         c_compiler: [cl, clang, gcc]
+        m_abi: ["32", "64"]
         build_type: [Release]
         cplusplus: ["off", "on"]
         gc_assertions: ["on"]
@@ -68,6 +68,19 @@ jobs:
           - os: windows-11-arm
             c_compiler: cl
             cplusplus: "off"
+          # 32-bit ABI is supported on Ubuntu/x86_64 and Windows/x86_64 only.
+          - os: macos-26-intel
+            m_abi: "32"
+          - os: macos-latest
+            m_abi: "32"
+          - os: ubuntu-26.04-arm
+            m_abi: "32"
+          - os: windows-11-arm
+            m_abi: "32"
+          # mingw-w64 gcc has no 32-bit libs.
+          - os: windows-latest
+            c_compiler: gcc
+            m_abi: "32"
           # TODO: replacement operator cannot be inline
           - os: windows-latest
             c_compiler: clang
@@ -94,6 +107,15 @@ jobs:
             cmake_generator_opt: -G "Unix Makefiles"
           - c_compiler: clang
             cmake_generator_opt: -G "Unix Makefiles"
+          # Pass the target ABI flag to the compiler.
+          # Note: `CMAKE_<LANG>_FLAGS` is also used by the link driver and
+          # by the configure-time checks, unlike `CFLAGS_EXTRA`.
+          - m_abi: "32"
+            cmake_abi_opt: -DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32
+          - os: windows-latest
+            m_abi: "32"
+            c_compiler: cl
+            cmake_abi_opt: -A Win32
 
     steps:
       - uses: actions/checkout@v7
@@ -106,12 +128,20 @@ jobs:
           repository: bdwgc/libatomic_ops
           path: libatomic_ops
 
+      - name: Install gcc-multilib (Ubuntu)
+        # Required to build 32-bit binaries on a 64-bit runner.
+        if: ${{ matrix.m_abi != '64' && runner.os == 'Linux' }}
+        run: |
+          sudo apt update
+          sudo apt install -y --no-install-recommends gcc-multilib g++-multilib
+
       - name: Configure CMake
         # Configure CMake in a build subdirectory.
         run: >
           cmake -B ${{ github.workspace }}/build
           -S ${{ github.workspace }}
           ${{ matrix.cmake_generator_opt }}
+          ${{ matrix.cmake_abi_opt }}
           -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
           -DCMAKE_CXX_COMPILER=${{ matrix.cxx_compiler }}
           -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
