@@ -151,7 +151,8 @@ main(void)
       printf("Very strange setjmp implementation.\n");
     }
   }
-  y++;
+  /* Note: do not use increment operator with `volatile`-qualified operand. */
+  y = y + 1;
   x = 2;
   if (y == 1)
     LONGJMP(b, 1);
