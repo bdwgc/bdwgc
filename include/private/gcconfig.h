@@ -3442,8 +3442,23 @@ extern GC_VAR_ATTR ptr_t GC_data_start;
 #  undef USE_ASM_SEH
 #endif
 
-#if !defined(MSWIN32) && !defined(MSWINCE) \
-    || (defined(__GNUC__) && !defined(USE_ASM_SEH)) || defined(NO_CRT)
+/*
+ * Clang (as a compiler, i.e. not `clang-cl`) supports compiler-native Windows
+ * SEH (`__try`/`__except`/`__finally` keywords) when the MS extensions are
+ * enabled (by `-fms-extensions` compiler option).
+ * `__is_identifier(__try)` evaluates to zero in this case.
+ */
+#if defined(__clang__) && defined(MSWIN32) \
+    && (defined(X86_64) || defined(AARCH64))
+#  if !__is_identifier(__try)
+#    define CLANG_SEH_SUPPORT
+#  endif
+#endif
+
+#if !defined(MSWIN32) && !defined(MSWINCE)         \
+    || (defined(__GNUC__) && !defined(USE_ASM_SEH) \
+        && !defined(CLANG_SEH_SUPPORT))            \
+    || defined(NO_CRT)
 #  define NO_SEH_AVAILABLE
 #endif
 
