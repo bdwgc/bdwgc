@@ -18,18 +18,16 @@ jobs:
       matrix:
         os: [macos-latest, ubuntu-26.04-arm, ubuntu-latest, windows-latest]
         c_compiler: [clang, gcc]
-        cxx_compiler: [clang++, g++]
         cflags_extra:
           - -DGC_THREADS -DPARALLEL_MARK -DTHREAD_LOCAL_ALLOC
           - -O3 -Wall -Wextra -Werror
-        exclude:
-          - os: macos-latest
-            c_compiler: gcc
-          - c_compiler: clang
-            cxx_compiler: g++
-          - c_compiler: gcc
-            cxx_compiler: clang++
         include:
+          # Derive the C++ compiler from the C compiler.
+          - c_compiler: clang
+            cxx_compiler: clang++
+          - c_compiler: gcc
+            cxx_compiler: g++
+          # Extra flags for Windows.
           - os: windows-latest
             cflags_target: >-
               -D_CRT_SECURE_NO_DEPRECATE -DDONT_USE_USER32_DLL
