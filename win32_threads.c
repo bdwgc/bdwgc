@@ -233,23 +233,31 @@ GC_register_my_thread_inner(const struct GC_stack_base *sb,
      * around code that does not call back into the system libraries might
      * be OK.  (But this has not been tested across all Win32 versions.)
      */
-    for (i = 0;
-         InterlockedExchange(
-             (/* no volatile */ LONG *)&dll_thread_table[i].tm.long_in_use, 1)
-         != 0;
-         i++) {
+    for (i = 0;; i++) {
       /*
-       * Compare-and-swap would make this cleaner, but that is not
-       * supported before Windows 98 and NT 4.0.  In Windows 2000,
-       * `InterlockedExchange` is supposed to be replaced by
-       * `InterlockedExchangePointer`, but that is not really what
-       * is needed here.
+       * Store `crtn` before the slot is acquired (i.e. before `in_use` is
+       * set), so that a garbage collection running concurrently could never
+       * observe an acquired slot with a `NULL` `crtn` (dereferencing it,
+       * e.g. in `GC_stop_world()` or `GC_push_all_stacks()`, would crash).
+       * The store is skipped for a slot that has ever been used (its `crtn`
+       * is never reset back to `NULL` on the thread deletion).  Note that
+       * the slots are acquired in the index order, so all the slots with the
+       * index less than the current value of `GC_max_thread_index_p1` have
+       * their `crtn` initialized.
        */
-
+      if (UNLIKELY(NULL == dll_thread_table[i].crtn))
+        dll_thread_table[i].crtn = &dll_crtn_table[i];
       /*
-       * FIXME: We should eventually declare Windows 95 dead and use
-       * AO primitives here.
+       * Compare-and-swap would make this cleaner, but that is not supported
+       * before Windows 98 and NT 4.0.  In Windows 2000, `InterlockedExchange`
+       * is supposed to be replaced by `InterlockedExchangePointer`, but that
+       * is not really what is needed here.
+       * FIXME: We should eventually declare Windows 95 dead.
        */
+      if (!InterlockedExchange(
+              (/* no volatile */ LONG *)&dll_thread_table[i].tm.long_in_use,
+              1))
+        break; /*< slot `i` is acquired */
       if (i == MAX_THREADS - 1)
         ABORT("Too many threads");
     }
@@ -271,7 +279,6 @@ GC_register_my_thread_inner(const struct GC_stack_base *sb,
       GC_max_thread_index_p1 = MAX_THREADS;
     }
     me = (GC_thread)(dll_thread_table + i);
-    me->crtn = &dll_crtn_table[i];
     GC_ASSERT(!me->pending_delete_thread);
   } else
 #  endif
