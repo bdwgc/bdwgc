@@ -30,7 +30,6 @@ jobs:
           - windows-11-arm
           - windows-latest
         c_compiler: [cl, clang, gcc]
-        cxx_compiler: [cl, clang++, g++]
         build_type: [Release]
         cplusplus: ["off", "on"]
         gc_assertions: ["on"]
@@ -55,18 +54,6 @@ jobs:
             c_compiler: cl
           - threads: "off"
             rwlock: "on"
-          - c_compiler: cl
-            cxx_compiler: clang++
-          - c_compiler: cl
-            cxx_compiler: g++
-          - c_compiler: clang
-            cxx_compiler: cl
-          - c_compiler: clang
-            cxx_compiler: g++
-          - c_compiler: gcc
-            cxx_compiler: cl
-          - c_compiler: gcc
-            cxx_compiler: clang++
           - os: macos-26-intel
             cplusplus: "off"
           - os: macos-latest
@@ -95,17 +82,17 @@ jobs:
             c_compiler: gcc
             cplusplus: "off"
         include:
-          - os: windows-latest
-            c_compiler: gcc
+          # Derive the C++ compiler from the C compiler.
+          - c_compiler: cl
+            cxx_compiler: cl
+          - c_compiler: clang
+            cxx_compiler: clang++
+          - c_compiler: gcc
+            cxx_compiler: g++
+          # Override the default MSVC generator for Windows.
+          - c_compiler: gcc
             cmake_generator_opt: -G "Unix Makefiles"
-          - os: windows-latest
-            c_compiler: clang
-            cmake_generator_opt: -G "Unix Makefiles"
-          - os: windows-11-arm
-            c_compiler: gcc
-            cmake_generator_opt: -G "Unix Makefiles"
-          - os: windows-11-arm
-            c_compiler: clang
+          - c_compiler: clang
             cmake_generator_opt: -G "Unix Makefiles"
 
     steps:
