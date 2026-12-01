@@ -3437,8 +3437,8 @@ extern GC_VAR_ATTR ptr_t GC_data_start;
  * with `-fno-omit-frame-pointer` option in this case, however there is
  * no predefined macro to check whether the frame pointer is omitted or not.
  */
-#if !defined(__GNUC__) || !defined(I386) || !defined(MSWIN32) \
-    || !defined(WRAP_MARK_SOME)
+#if !(defined(WRAP_MARK_SOME) && defined(__GNUC__) && defined(I386) \
+      && (defined(MSWIN32) || defined(MSWINCE)))
 #  undef USE_ASM_SEH
 #endif
 
