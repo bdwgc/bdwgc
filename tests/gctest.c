@@ -1813,6 +1813,22 @@ run_one_test(void)
     pid_t child_pid = getpid();
 
     GC_atfork_child();
+#  if defined(AO_USE_PTHREAD_DEFS) && !defined(GC_BUILTIN_ATOMIC) \
+      && defined(GC_PTHREADS) && !defined(NN_PLATFORM_CTR)
+    /*
+     * Reinitialize the lock used by emulated AO primitives in this
+     * executable file.  The lock might be shared with the collector or not,
+     * depending on the linkage of the collector and libatomic_ops libraries,
+     * and depending on whether `AO_USE_PTHREAD_DEFS` macro was defined
+     * during the collector build.  However, as `fork_child_proc()` does not
+     * create new threads, it is safe to reinitialize the lock once more.
+     */
+    {
+      pthread_mutex_t lock_local = PTHREAD_MUTEX_INITIALIZER;
+
+      BCOPY(&lock_local, &AO_pt_lock, sizeof(AO_pt_lock));
+    }
+#  endif
     if (print_stats)
       GC_log_printf("Started a child process, pid= %ld\n", (long)child_pid);
 #  ifdef PARALLEL_MARK

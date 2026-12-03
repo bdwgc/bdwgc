@@ -1658,6 +1658,19 @@ fork_child_proc(void)
    */
   SET_LOCK_HOLDER();
 #    endif
+#    if defined(AO_USE_PTHREAD_DEFS) && !defined(GC_BUILTIN_ATOMIC)
+  {
+    pthread_mutex_t lock_local = PTHREAD_MUTEX_INITIALIZER;
+
+    /*
+     * Reinitialize the collector's copy of the lock used by emulated
+     * AO primitives.  Otherwise, if some other thread of the parent process
+     * held the lock at the moment of `fork()`, every emulated AO primitive
+     * would deadlock in the child process.
+     */
+    BCOPY(&lock_local, &AO_pt_lock, sizeof(AO_pt_lock));
+  }
+#    endif
   GC_release_dirty_lock();
 #    ifndef GC_DISABLE_INCREMENTAL
   GC_dirty_update_child();
