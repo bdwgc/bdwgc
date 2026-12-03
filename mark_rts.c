@@ -481,7 +481,7 @@ GC_is_tmp_root(void *p)
 }
 #endif /* !NO_DEBUGGING */
 
-GC_INNER ptr_t
+GC_ATTR_NOINLINE GC_INNER ptr_t
 GC_approx_sp(void)
 {
   volatile ptr_t sp;
