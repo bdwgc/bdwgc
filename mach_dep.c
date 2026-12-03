@@ -36,8 +36,7 @@
 GC_ATTR_NOINLINE GC_ATTR_NO_SANITIZE_ADDR GC_INNER void
 GC_with_callee_saves_pushed(GC_with_callee_saves_func fn, ptr_t arg)
 {
-  volatile int dummy;
-  volatile ptr_t context = 0;
+  volatile ptr_t context = NULL;
 #  if defined(EMSCRIPTEN) || defined(HAVE_BUILTIN_UNWIND_INIT)               \
       || defined(STACK_NOT_SCANNED) || (defined(NO_CRT) && defined(MSWIN32)) \
       || !defined(NO_UNDERSCORE_SETJMP)
@@ -49,10 +48,16 @@ GC_with_callee_saves_pushed(GC_with_callee_saves_func fn, ptr_t arg)
    */
   volatile ptr_t volatile_arg = arg;
 #  endif
-
 #  if defined(EMSCRIPTEN) || defined(STACK_NOT_SCANNED)
   /* No-op, "registers" are pushed in `GC_push_other_roots()`. */
 #  else
+#    ifndef HAVE_BUILTIN_UNWIND_INIT
+#      if defined(NO_CRT) && defined(MSWIN32)
+  CONTEXT regs[1];
+#      else
+  jmp_buf regs;
+#      endif
+#    endif
 #    if defined(UNIX_LIKE) && !defined(NO_GETCONTEXT)
   /*
    * Older versions of Darwin seem to lack `getcontext()`.
@@ -120,7 +125,7 @@ GC_with_callee_saves_pushed(GC_with_callee_saves_func fn, ptr_t arg)
 #        endif
       GC_save_regs_in_stack();
 #      endif
-  if (NULL == context) /*< `getcontext` failed */
+  if (NULL == context) /*< `getcontext()` failed */
 #    endif /* !NO_GETCONTEXT */
   {
 #    if defined(HAVE_BUILTIN_UNWIND_INIT)
@@ -130,12 +135,9 @@ GC_with_callee_saves_pushed(GC_with_callee_saves_func fn, ptr_t arg)
      */
     __builtin_unwind_init();
 #    elif defined(NO_CRT) && defined(MSWIN32)
-    CONTEXT ctx;
-
-    RtlCaptureContext(&ctx);
+    RtlCaptureContext(regs);
 #    else
     /* Generic code. */
-    jmp_buf regs;
 
     /*
      * `setjmp()` does not always clear all of the buffer.
@@ -155,19 +157,34 @@ GC_with_callee_saves_pushed(GC_with_callee_saves_func fn, ptr_t arg)
 #    endif
   }
 #  endif
+  /* Cast `fn` to a `volatile` type to prevent call inlining. */
   /*
    * TODO: `context` here is sometimes just zero.  At the moment, the
-   * callees do not really need it.  Cast `fn` to a `volatile` type
-   * to prevent call inlining.
+   * callees do not really need it.
    */
   (*(GC_with_callee_saves_func volatile *)&fn)(
       volatile_arg, CAST_AWAY_VOLATILE_PVOID(context));
-  /*
-   * Strongly discourage the compiler from treating the above as a tail-call,
-   * since that would pop the register contents before we get a chance to
-   * look at them.
-   */
-  GC_noop1(COVERT_DATAFLOW(ADDR(&dummy)));
+
+#  if !defined(EMSCRIPTEN) && !defined(STACK_NOT_SCANNED)
+#    if defined(CPPCHECK) && !defined(HAVE_BUILTIN_UNWIND_INIT)
+  (void)regs;
+#    endif
+  /* Keep the saved registers live across `fn()` call. */
+#    if defined(UNIX_LIKE) && !defined(NO_GETCONTEXT)
+  GC_reachable_here(&ctxt);
+#      ifndef HAVE_BUILTIN_UNWIND_INIT
+  if (NULL == context)
+    GC_reachable_here(regs);
+#      endif
+#    else
+#      ifdef HAVE_BUILTIN_UNWIND_INIT
+  /* Just discourage the compiler from treating the above as a tail-call. */
+  GC_noop1(0);
+#      else
+  GC_reachable_here(regs);
+#      endif
+#    endif
+#  endif
 #  undef volatile_arg
 }
 
