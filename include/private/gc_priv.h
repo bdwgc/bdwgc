@@ -2964,7 +2964,7 @@ GC_INNER void GC_free_valid_ds_bitmap(hdr *hhdr);
 /* Important internal collector routines. */
 
 /* Return the current stack pointer, approximately. */
-GC_INNER ptr_t GC_approx_sp(void);
+GC_ATTR_NOINLINE GC_INNER ptr_t GC_approx_sp(void);
 
 /*
  * Same as `GC_approx_sp` but a macro.  `sp` should be a local variable
