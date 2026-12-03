@@ -396,6 +396,7 @@ GC_ms_push_contents_hdr(ptr_t current, hdr *hhdr, mse *mark_stack_top,
  * maintain a cache for the block address to header mapping, we prefetch
  * when an object is "grayed", etc.
  */
+GC_ATTR_NO_SANITIZE_ADDR_DECL
 GC_INNER mse *GC_mark_from(mse *mark_stack_top, const mse *mark_stack,
                            mse *mark_stack_limit);
 

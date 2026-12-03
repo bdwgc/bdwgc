@@ -385,6 +385,20 @@ typedef long ptrdiff_t;
 #    endif
 #  endif
 
+/*
+ * A workaround for MSVC before VS 2022 which ignores
+ * `__declspec(no_sanitize_address)` on a definition unless the first
+ * declaration has it too.
+ */
+#  ifndef GC_ATTR_NO_SANITIZE_ADDR_DECL
+#    if defined(__SANITIZE_ADDRESS__) && !defined(__clang__) \
+        && defined(_MSC_VER) && _MSC_VER < 1944 /*< before VS 2022 17.14 */
+#      define GC_ATTR_NO_SANITIZE_ADDR_DECL __declspec(no_sanitize_address)
+#    else
+#      define GC_ATTR_NO_SANITIZE_ADDR_DECL /*< empty */
+#    endif
+#  endif
+
 #  if defined(__sgi) && !defined(__GNUC__) && _COMPILER_VERSION >= 720
 #    define GC_ADD_CALLER
 #    define GC_RETURN_ADDR ((GC_return_addr_t)__return_address)
