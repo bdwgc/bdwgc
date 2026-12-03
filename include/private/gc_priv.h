@@ -230,6 +230,8 @@ EXTERN_C_END
 #  elif GC_CLANG_PREREQ(3, 8)
 #    define GC_ATTR_NO_SANITIZE_ADDR \
       __attribute__((__no_sanitize__("address")))
+#  elif defined(_MSC_VER)
+#    define GC_ATTR_NO_SANITIZE_ADDR __declspec(no_sanitize_address)
 #  else
 #    define GC_ATTR_NO_SANITIZE_ADDR __attribute__((__no_sanitize_address__))
 #  endif
@@ -3120,6 +3122,7 @@ GC_INNER void GC_push_conditional_static(void *b, void *t, GC_bool all);
  * `GC_mark_local` does not handle memory protection faults yet.
  * So, the static data regions are scanned immediately by `GC_push_roots`.
  */
+GC_ATTR_NO_SANITIZE_ADDR_DECL
 GC_INNER void GC_push_conditional_eager(void *bottom, void *top, GC_bool all);
 #endif
 
@@ -3171,6 +3174,7 @@ typedef void (*GC_with_callee_saves_func)(ptr_t arg, void *context);
  * called with or w/o the allocator lock held; could be called from a signal
  * handler as well.
  */
+GC_ATTR_NO_SANITIZE_ADDR_DECL
 GC_INNER void GC_with_callee_saves_pushed(GC_with_callee_saves_func fn,
                                           ptr_t arg);
 

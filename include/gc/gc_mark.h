@@ -469,6 +469,7 @@ GC_API void GC_CALL GC_push_all(void * /* `bottom` */, void * /* `top` */);
  * scans the entire region immediately (not just schedules it for scanning),
  * in case the contents change.
  */
+GC_ATTR_NO_SANITIZE_ADDR_DECL
 GC_API void GC_CALL GC_push_all_eager(void * /* `bottom` */,
                                       void * /* `top` */);
 

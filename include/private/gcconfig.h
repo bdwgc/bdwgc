@@ -3843,7 +3843,7 @@ extern GC_VAR_ATTR ptr_t GC_data_start;
 #  endif
 #else
 #  ifdef __SANITIZE_ADDRESS__
-/* gcc v4.8+ */
+/* gcc v4.8+ or VS 2019 16.9+ */
 #    define ADDRESS_SANITIZER
 #  endif
 #  if defined(__SANITIZE_THREAD__) && defined(THREADS)
