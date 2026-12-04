@@ -2719,9 +2719,6 @@ main(void)
   AO_nop();
 #  endif
   UNTESTED(GC_abort_on_oom);
-#  ifndef GC_NO_DEINIT
-  UNTESTED(GC_deinit);
-#  endif
 #  ifdef THREADS
   UNTESTED(GC_register_altstack);
 #  endif
