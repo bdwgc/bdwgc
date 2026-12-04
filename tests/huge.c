@@ -71,5 +71,12 @@ main(void)
   TEST_ASSERT(GC_MALLOC(SIZE_MAX) == NULL);
 #endif
   printf("SUCCEEDED\n");
+#ifndef GC_NO_DEINIT
+  /*
+   * The test result is printed before the collector shutdown since `stdio`
+   * output may need a heap allocation.
+   */
+  GC_deinit();
+#endif
   return 0;
 }
