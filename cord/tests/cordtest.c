@@ -447,6 +447,8 @@ test_printf(void)
   short s = (short)-1;
   CORD x;
   int res;
+  size_t size_count = 0;
+  unsigned u_cnt = 0;
 
   if (CORD_sprintf(&result, "%7.2f%ln", 3.14159F, &l) != 7)
     ABORT("CORD_sprintf failed 1");
@@ -497,6 +499,24 @@ test_printf(void)
   } else {
     (void)CORD_printf("printf lacks support of 'z' modifier\n");
   }
+
+  /* Exercise extra conversions, variable widths, large buffers and errors. */
+  if (CORD_sprintf(&result, "%*.*r", 8, 3, x) != 8
+      || CORD_cmp(CORD_substr(result, 4, 4), " abc") != 0)
+    ABORT("CORD_sprintf variable cord width/precision failed");
+  if (CORD_sprintf(&result, "%5c%5s%p", 'x', "yz", (void *)&result) <= 0)
+    ABORT("CORD_sprintf char/string/pointer conversion failed");
+  if (CORD_sprintf(&result, "%i %o %X %e %E %g %G", -12, 9U, 0xabU, 1.25, 2.5,
+                   3.75, 4.5)
+      <= 0)
+    ABORT("CORD_sprintf numeric conversion failed");
+  if (CORD_sprintf(&result, "abc%n%zn", &u_cnt, &size_count) != 3 || u_cnt != 3
+      || size_count != 3)
+    ABORT("CORD_sprintf count conversion failed");
+  if (CORD_sprintf(&result, "%300d", 42) != 300 || CORD_len(result) != 300)
+    ABORT("CORD_sprintf large buffer conversion failed");
+  if (CORD_sprintf(&result, "%") != -1 || CORD_sprintf(&result, "%q") != -1)
+    ABORT("CORD_sprintf invalid format handling failed");
 
   /* TODO: Better test CORD_[v][f]printf. */
   (void)CORD_printf(CORD_EMPTY);
