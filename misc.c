@@ -1581,11 +1581,26 @@ GC_init(void)
 #endif
 #ifndef DONT_USE_ATEXIT
   if (GC_find_leak) {
+#  ifndef GC_NO_DEINIT
+    static GC_VAR_ATTR GC_bool atexit_registered;
+
     /*
-     * This is to give us at least one chance to detect leaks.
-     * This may report some very benign leaks, but...
+     * Prevent duplicate `GC_exit_check()` registration if the collector
+     * is reinitialized.
      */
-    atexit(GC_exit_check);
+    if (!atexit_registered)
+#  endif
+    {
+#  ifndef GC_NO_DEINIT
+      /* Note: `atexit_registered` should not be reset by `GC_deinit()`. */
+      atexit_registered = TRUE;
+#  endif
+      /*
+       * This is to give us at least one chance to detect leaks.
+       * This may report some very benign leaks, but...
+       */
+      atexit(GC_exit_check);
+    }
   }
 #endif
   /*
