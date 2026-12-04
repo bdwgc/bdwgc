@@ -21,6 +21,10 @@
 
 #undef GC_BUILD
 
+#ifndef GC_INCLUDE_NEW
+// To test the no-throw `new` and `delete` operators.
+#  define GC_INCLUDE_NEW
+#endif
 #define GC_DONT_INCL_WINDOWS_H
 #include "gc_cpp.h"
 
@@ -311,6 +315,86 @@ Undisguise(GC_uintptr_t v)
     TEST_ASSERT(freed_before != freed_after);                 \
   }
 
+static void
+TestOperators()
+{
+  void *p = ::operator new(23);
+  ::operator delete(p);
+
+  p = ::operator new[](29);
+  ::operator delete[](p);
+
+#if defined(GC_OPERATOR_SIZED_DELETE) && defined(GC_INLINE_STD_NEW)
+  // Test the global sized `operator delete` and `operator delete[]`;
+  // the latter ones are provided inline (by `gc_cpp.h` file) only if
+  // `GC_INLINE_STD_NEW` macro is defined, otherwise the client uses the
+  // platform runtime ones (which are not GC-aware), and the latter ones
+  // might be not even declared.
+  p = ::operator new(31);
+  ::operator delete(p, static_cast<GC_SIZE_T>(31));
+  p = ::operator new[](37);
+  ::operator delete[](p, static_cast<GC_SIZE_T>(37));
+#endif
+
+#ifdef GC_OPERATOR_SIZED_DELETE
+  // Test the sized `operator delete` provided by `gc_cpp.h` file.
+  p = GC_NS_QUALIFY(gc)::operator new(61);
+  GC_NS_QUALIFY(gc)::operator delete(p, static_cast<GC_SIZE_T>(61));
+#endif
+
+#if defined(GC_INLINE_STD_NEW) && defined(GC_OPERATOR_NEW_NOTHROW)
+  // Test the no-throw `operator new` and `operator delete` global forms;
+  // these are provided inline (by `gc_cpp.h` file) only if `GC_INLINE_STD_NEW`
+  // macro is defined, otherwise the client uses the platform runtime ones
+  // (which are not GC-aware).  Moreover, referencing them might force the
+  // linker to use the `malloc`-based `operator new` and `operator delete`
+  // implementations from the statically-linked runtime library (e.g., the
+  // ASan runtime one) instead of the `gccpp` ones, thus causing incompatible
+  // `alloc`/`free`.  Also, the no-throw forms are provided by `gc_cpp.h` file
+  // only if `GC_OPERATOR_NEW_NOTHROW` macro is defined (e.g., not provided by
+  // old compilers that lack the support of `std::nothrow`).
+  p = ::operator new(41, std::nothrow);
+  TEST_ASSERT(p != 0);
+  ::operator delete(p, std::nothrow);
+  p = ::operator new[](43, std::nothrow);
+  TEST_ASSERT(p != 0);
+  ::operator delete[](p, std::nothrow);
+#endif
+
+  p = GC_NS_QUALIFY(gc)::operator new(47, GC_NS_QUALIFY(PointerFreeGC));
+#ifdef GC_PLACEMENT_DELETE
+  GC_NS_QUALIFY(gc)::operator delete(p, GC_NS_QUALIFY(PointerFreeGC));
+#else
+  GC_NS_QUALIFY(gc)::operator delete(p);
+#endif
+
+#ifdef GC_ATOMIC_UNCOLLECTABLE
+  p = GC_NS_QUALIFY(gc)::operator new(53, GC_NS_QUALIFY(PointerFreeNoGC));
+#  ifdef GC_PLACEMENT_DELETE
+  GC_NS_QUALIFY(gc)::operator delete(p, GC_NS_QUALIFY(PointerFreeNoGC));
+#  else
+  GC_NS_QUALIFY(gc)::operator delete(p);
+#  endif
+
+  // The trailing argument is explicitly cast to `void *` to avoid the
+  // ambiguity with the MSVC debug-CRT prototype (which is visible even in
+  // the release mode).
+  p = ::operator new(59, GC_NS_QUALIFY(PointerFreeNoGC), 0, (void *)0);
+#  ifdef GC_PLACEMENT_DELETE
+  ::operator delete(p, GC_NS_QUALIFY(PointerFreeNoGC), 0, (void *)0);
+#  else
+  GC_FREE(p);
+#  endif
+#endif
+
+  p = ::operator new(61, GC_NS_QUALIFY(PointerFreeGC), 0, (void *)0);
+#ifdef GC_PLACEMENT_DELETE
+  ::operator delete(p, GC_NS_QUALIFY(PointerFreeGC), 0, (void *)0);
+#else
+  GC_FREE(p);
+#endif
+}
+
 #define N_TESTS 7
 
 #if ((defined(MSWIN32) && !defined(__MINGW32__)) || defined(MSWINCE)) \
@@ -387,6 +471,7 @@ main(int argc, const char *argv[])
   if (GC_get_find_leak())
     GC_printf("This test program is not designed for leak detection mode\n");
 
+  TestOperators();
   // Minimal testing of `address()`, `max_size()`, `construct()`.
   gc_allocator<int> alloc;
   gc_allocator_ignore_off_page<int> alloc_io;
