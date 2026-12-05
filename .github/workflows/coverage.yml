@@ -8,7 +8,7 @@ jobs:
   coverage:
     name: ubuntu
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
 
     steps:
       - uses: actions/checkout@v7
@@ -66,10 +66,23 @@ jobs:
             --rc geninfo_unexecuted_blocks=1 \
             --output-file ../coverage-mprotect.info
 
+      - name: Run gctest without incremental collection
+        working-directory: ${{ github.workspace }}/build
+        env:
+          GC_DISABLE_INCREMENTAL: "1"
+        run: |
+          lcov --zerocounters --directory .
+          ./gctest
+          lcov --capture --base-directory .. --directory . \
+            --rc geninfo_unexecuted_blocks=1 \
+            --output-file ../coverage-no-incremental.info
+
       - name: Generate test coverage report
         run: |
           lcov --add-tracefile coverage-normal.info \
-            --add-tracefile coverage-mprotect.info --output-file coverage.info
+            --add-tracefile coverage-mprotect.info \
+            --add-tracefile coverage-no-incremental.info \
+            --output-file coverage.info
           lcov --remove coverage.info '/usr/*' 'cord/tests/*' 'tests/*' \
             --output-file coverage.info
           lcov --list coverage.info
