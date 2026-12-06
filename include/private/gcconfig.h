@@ -1319,7 +1319,11 @@ extern int etext[];
 #    endif
 #  endif
 #  ifdef NETBSD
-#    define CPP_WORDSZ 32
+#    if defined(__powerpc64__)
+#      define CPP_WORDSZ 64
+#    else
+#      define CPP_WORDSZ 32
+#    endif
 #  endif
 #  ifdef SN_TARGET_PS3
 #    define OS_TYPE "SN_TARGET_PS3"
