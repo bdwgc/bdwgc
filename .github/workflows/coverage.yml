@@ -70,6 +70,8 @@ jobs:
         working-directory: ${{ github.workspace }}/build
         env:
           GC_DISABLE_INCREMENTAL: "1"
+          GC_INITIAL_HEAP_SIZE: "1M"
+          GC_MAXIMUM_HEAP_SIZE: "1G"
         run: |
           lcov --zerocounters --directory .
           ./gctest
