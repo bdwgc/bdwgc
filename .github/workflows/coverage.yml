@@ -72,6 +72,8 @@ jobs:
           GC_DISABLE_INCREMENTAL: "1"
           GC_INITIAL_HEAP_SIZE: "1M"
           GC_MAXIMUM_HEAP_SIZE: "1G"
+          GC_PRINT_ADDRESS_MAP: "1"
+          GC_PRINT_STATS: "1"
         run: |
           lcov --zerocounters --directory .
           ./gctest
