@@ -841,7 +841,7 @@ is_win32_process_exiting(void)
 STATIC void
 GC_exit_check(void)
 {
-  if (GC_find_leak && !GC_skip_collect_atexit) {
+  if (GC_find_leak && GC_allow_collect_atexit) {
 #  ifdef THREADS
     /*
      * Check that the thread executing at-exit functions is the same as
@@ -1601,6 +1601,11 @@ GC_init(void)
        */
       atexit(GC_exit_check);
     }
+#  if defined(GC_NO_DEINIT) && defined(SMALL_CONFIG)
+    /* `GC_allow_collect_atexit` is a macro defined to `TRUE`. */
+#  else
+    GC_allow_collect_atexit = TRUE;
+#  endif
   }
 #endif
   /*
@@ -2257,7 +2262,7 @@ GC_default_on_abort(const char *msg)
 #if !defined(SMALL_CONFIG)
 #  ifndef DONT_USE_ATEXIT
   /* Disable at-exit garbage collection. */
-  GC_skip_collect_atexit = TRUE;
+  GC_allow_collect_atexit = FALSE;
 #  endif
 
   if (msg != NULL) {

@@ -2017,17 +2017,15 @@ struct _GC_arrays {
 #endif
 
 #ifndef DONT_USE_ATEXIT
-#  ifdef SMALL_CONFIG
-#    define GC_skip_collect_atexit FALSE
+#  if defined(GC_NO_DEINIT) && defined(SMALL_CONFIG)
+#    define GC_allow_collect_atexit TRUE
 #  else
   /*
-   * A dedicated variable to avoid a garbage collection on abort.
-   * `GC_find_leak` cannot be used for this purpose as otherwise
-   * TSan finds a data race (between `GC_default_on_abort` and, e.g.,
-   * `GC_finish_collection`).
+   * A dedicated variable to avoid a garbage collection in certain cases
+   * (exit after `GC_deinit()` is called, abort with a message).
    */
-#    define GC_skip_collect_atexit GC_arrays._skip_collect_atexit
-  GC_bool _skip_collect_atexit;
+#    define GC_allow_collect_atexit GC_arrays._allow_collect_atexit
+  GC_bool _allow_collect_atexit;
 #  endif
 #endif
 
