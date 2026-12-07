@@ -25,6 +25,13 @@
 
 #  define ROUNDUP_WORDSZ(s) (((s) + GC_WORDSZ - 1) / GC_WORDSZ)
 
+static void *
+checkOOM(void *p)
+{
+  CHECK_OUT_OF_MEMORY(p);
+  return p;
+}
+
 /* Test basic functionality with small bitmap. */
 static void
 test_small_bitmap(void)
@@ -262,6 +269,46 @@ test_edge_cases(void)
   TEST_ASSERT(GC_make_descriptor(bm, word_bits) != 0);
 }
 
+/*
+ * Test `GC_calloc_explicitly_typed()` with empty, pointer, and numeric
+ * descriptors, including an overflowing object count.
+ */
+static void
+test_calloc_et(void)
+{
+  GC_word empty_bm[2] = { 0, 0 };
+  GC_word pointer_bm[1] = { 1 };
+  GC_descr pointer_d;
+  void *objects[8];
+  volatile size_t huge_n = (size_t)-1;
+
+  TEST_ASSERT(GC_make_descriptor(empty_bm, 0) == 0);
+  TEST_ASSERT(GC_make_descriptor(empty_bm, 2) == 0);
+  pointer_d = GC_make_descriptor(pointer_bm, 1);
+  TEST_ASSERT(pointer_d != 0);
+
+  objects[0] = GC_malloc_explicitly_typed(1, pointer_d);
+  objects[1] = checkOOM(GC_calloc_explicitly_typed(2, sizeof(void *), 0));
+  objects[2]
+      = checkOOM(GC_calloc_explicitly_typed(1, sizeof(void *), pointer_d));
+#  ifndef GC_NO_FINALIZATION
+  /* These ones involve a complex descriptor (requiring finalization). */
+  objects[3] = checkOOM(GC_calloc_explicitly_typed(51, 2 * sizeof(void *), 1));
+  objects[4] = checkOOM(
+      GC_calloc_explicitly_typed(51, 2 * sizeof(void *), sizeof(void *)));
+  objects[5] = checkOOM(
+      GC_calloc_explicitly_typed(51, 2 * sizeof(void *), pointer_d));
+  objects[6] = checkOOM(
+      GC_calloc_explicitly_typed(52, 2 * sizeof(void *), pointer_d));
+#  endif
+  objects[7]
+      = checkOOM(GC_calloc_explicitly_typed(2, 3 * sizeof(void *), pointer_d));
+  CHECK_OUT_OF_MEMORY(objects[0]); /*< use `objects` variable */
+
+  TEST_ASSERT(GC_calloc_explicitly_typed(huge_n, 2, pointer_d) == NULL);
+  GC_gcollect();
+}
+
 /* Test that the allocated objects are properly marked. */
 static void
 test_gc_collection(void)
@@ -335,6 +382,7 @@ main(void)
   test_typed_array_allocation();
   test_memory_growth();
   test_edge_cases();
+  test_calloc_et();
   test_gc_collection();
 
   printf("SUCCEEDED\n");
