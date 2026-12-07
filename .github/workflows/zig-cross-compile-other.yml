@@ -40,6 +40,7 @@ jobs:
           - powerpc64-freebsd-none
           - powerpc64-openbsd-none
           - powerpc64le-freebsd-none
+          - powerpc64le-netbsd-none
           - riscv32-netbsd-none
           - riscv64-freebsd-none
           - riscv64-netbsd-none
@@ -72,6 +73,8 @@ jobs:
             ttriple: wasm32-wasi-musl
           # FIXME: No available compatible targets
           - ttriple: m68k-netbsd-none
+          # FIXME: `stdlib.h` file not found
+          - ttriple: powerpc64le-netbsd-none
           # FIXME: Unknown target CPU `generic`
           - ttriple: sparc-netbsd-none
           # FIXME: Unable to provide libc
