@@ -2529,9 +2529,7 @@ EXTERN_C_END
 STATIC void *
 GC_unix_mmap_get_mem(size_t bytes)
 {
-  static GC_VAR_ATTR word last_addr = HEAP_START;
   void *result;
-
 #      ifndef USE_MMAP_ANON
   static GC_VAR_ATTR GC_bool initialized;
 
@@ -2557,19 +2555,16 @@ GC_unix_mmap_get_mem(size_t bytes)
   GC_ASSERT(GC_page_size != 0);
   if (bytes & (GC_page_size - 1))
     ABORT("Bad GET_MEM arg");
-  /*
-   * Note: it is essential for CHERI to have only address part in
-   * `last_addr` without metadata (thus the variable is of `word` type
-   * intentionally), otherwise `mmap()` fails setting `errno` to `EPROT`.
-   */
+  if (UNLIKELY(0 == GC_unix_mmap_last_addr))
+    GC_unix_mmap_last_addr = HEAP_START;
   result
-      = mmap(MAKE_CPTR(last_addr), bytes,
+      = mmap(MAKE_CPTR(GC_unix_mmap_last_addr), bytes,
              (PROT_READ | PROT_WRITE) | (GC_pages_executable ? PROT_EXEC : 0),
              GC_MMAP_FLAGS | OPT_MAP_ANON, zero_fd, 0 /* `offset` */);
 #      undef IGNORE_PAGES_EXECUTABLE
 
   if (UNLIKELY(MAP_FAILED == result)) {
-    if (HEAP_START == last_addr && GC_pages_executable
+    if (HEAP_START == GC_unix_mmap_last_addr && GC_pages_executable
         && (EACCES == errno || EPERM == errno))
       ABORT("Cannot allocate executable pages");
     return NULL;
@@ -2591,8 +2586,8 @@ GC_unix_mmap_get_mem(size_t bytes)
 #      endif
   if ((ADDR(result) % HBLKSIZE) != 0)
     ABORT("Memory returned by mmap is not aligned to HBLKSIZE");
-  last_addr = ADDR(result) + bytes;
-  GC_ASSERT((last_addr & (GC_page_size - 1)) == 0);
+  GC_unix_mmap_last_addr = ADDR(result) + bytes;
+  GC_ASSERT((GC_unix_mmap_last_addr & (GC_page_size - 1)) == 0);
   return result;
 }
 #    endif /* !MSWIN_XBOX1 */
