@@ -37,13 +37,15 @@ static void
 test_small_bitmap(void)
 {
   GC_word bm[2] = { 0 };
+  GC_descr d;
 
   GC_set_bit(bm, 0);
   GC_set_bit(bm, 3);
   GC_set_bit(bm, 7);
 
   /* This should not trigger `GC_add_ext_descriptor()` since it is small. */
-  TEST_ASSERT(GC_make_descriptor(bm, 8) != 0);
+  d = GC_make_descriptor(bm, 8);
+  TEST_ASSERT(d != 0);
 }
 
 /* Test a large bitmap that should force use of ext descriptor. */
@@ -257,16 +259,19 @@ test_edge_cases(void)
 {
   const size_t word_bits = GC_WORDSZ;
   GC_word *bm = GC_NEW_ATOMIC(GC_word);
+  GC_descr d;
 
   CHECK_OUT_OF_MEMORY(bm);
   bm[0] = 1; /*< set the first bit */
-  TEST_ASSERT(GC_make_descriptor(bm, 1) != 0);
+  d = GC_make_descriptor(bm, 1);
+  TEST_ASSERT(d != 0);
 
   /* Test with the size equal to machine word size. */
   bm = GC_NEW_ATOMIC(GC_word);
   CHECK_OUT_OF_MEMORY(bm);
   bm[0] = ~(GC_word)0; /*< set all bits */
-  TEST_ASSERT(GC_make_descriptor(bm, word_bits) != 0);
+  d = GC_make_descriptor(bm, word_bits);
+  TEST_ASSERT(d != 0);
 }
 
 /*
@@ -278,12 +283,15 @@ test_calloc_et(void)
 {
   GC_word empty_bm[2] = { 0, 0 };
   GC_word pointer_bm[1] = { 1 };
-  GC_descr pointer_d;
+  GC_descr zero_d, pointer_d;
   void *objects[8];
+  const void *obj;
   volatile size_t huge_n = (size_t)-1;
 
-  TEST_ASSERT(GC_make_descriptor(empty_bm, 0) == 0);
-  TEST_ASSERT(GC_make_descriptor(empty_bm, 2) == 0);
+  zero_d = GC_make_descriptor(empty_bm, 0);
+  TEST_ASSERT(0 == zero_d);
+  zero_d = GC_make_descriptor(empty_bm, 2);
+  TEST_ASSERT(0 == zero_d);
   pointer_d = GC_make_descriptor(pointer_bm, 1);
   TEST_ASSERT(pointer_d != 0);
 
@@ -305,7 +313,8 @@ test_calloc_et(void)
       = checkOOM(GC_calloc_explicitly_typed(2, 3 * sizeof(void *), pointer_d));
   CHECK_OUT_OF_MEMORY(objects[0]); /*< use `objects` variable */
 
-  TEST_ASSERT(GC_calloc_explicitly_typed(huge_n, 2, pointer_d) == NULL);
+  obj = GC_calloc_explicitly_typed(huge_n, 2, pointer_d);
+  TEST_ASSERT(NULL == obj);
   GC_gcollect();
 }
 
