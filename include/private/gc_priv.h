@@ -1488,6 +1488,44 @@ struct roots {
 #  endif
 #endif /* !MAX_HEAP_SECTS */
 
+/*
+ * Get heap memory from the OS.
+ * Note that `sbrk`-like allocation is preferred, since it usually
+ * makes it possible to merge consecutively allocated chunks.
+ * It also avoids unintended recursion with `REDIRECT_MALLOC` macro
+ * defined.  `GET_MEM()` argument should be of `size_t` type and
+ * have no side-effect.  `GET_MEM()` returns `HBLKSIZE`-aligned chunk
+ * (`NULL` means a failure).  In case of `MMAP_SUPPORTED`, the argument
+ * must also be a multiple of a physical page size.
+ * `GET_MEM` is currently not assumed to retrieve zero-filled space.
+ */
+/* TODO: Take advantage of `GET_MEM()` returning a zero-filled space. */
+#if defined(ANY_MSWIN) || defined(MSWIN_XBOX1) || defined(OS2)
+GC_INNER void *GC_get_mem(size_t lb);
+#  define GET_MEM(lb) GC_get_mem(lb)
+#  if defined(CYGWIN) && !defined(USE_WINALLOC)
+#    define NEED_UNIX_GET_MEM
+#  endif
+#elif defined(DOS4GW) || defined(EMBOX) || defined(KOS) || defined(NEXT) \
+    || defined(NONSTOP) || defined(RTEMS) || defined(__CC_ARM)           \
+    || (defined(CSKY) && defined(NOSYS))                                 \
+    || (defined(SOLARIS) && !defined(USE_MMAP))
+/* TODO: Use `page_alloc()` directly on Embox. */
+#  if defined(REDIRECT_MALLOC) && !defined(CPPCHECK)
+#    error Malloc redirection is unsupported
+#  endif
+#  if defined(MMAP_SUPPORTED) && !defined(CPPCHECK)
+#    error Incorrect definition of MMAP_SUPPORTED
+#  endif
+#  define GET_MEM(lb)                                                        \
+    ((void *)PTR_ALIGN_UP((ptr_t)calloc(1, SIZET_SAT_ADD(lb, HBLKSIZE - 1)), \
+                          HBLKSIZE))
+#elif !defined(GET_MEM)
+GC_INNER void *GC_unix_get_mem(size_t lb);
+#  define GET_MEM(lb) GC_unix_get_mem(lb)
+#  define NEED_UNIX_GET_MEM
+#endif
+
 #ifdef GWW_VDB
 /*
  * Note: this is still susceptible to overflow, if there are very large
@@ -1753,6 +1791,18 @@ struct _GC_arrays {
    */
 #  define GC_scratch_last_end_addr GC_arrays._scratch_last_end_addr
   word _scratch_last_end_addr;
+#endif
+
+#if defined(NEED_UNIX_GET_MEM) && defined(MMAP_SUPPORTED) \
+    && !defined(MSWIN_XBOX1)
+  /*
+   * An address hint for `mmap()` to get adjacent memory regions from OS,
+   * when possible.  Note: it is essential for CHERI to have only address part
+   * without metadata (thus the field is of `word` type intentionally),
+   * otherwise `mmap()` fails setting `errno` to `EPROT`.
+   */
+#  define GC_unix_mmap_last_addr GC_arrays._unix_mmap_last_addr
+  word _unix_mmap_last_addr;
 #endif
 
 #if defined(GC_ASSERTIONS) || defined(MAKE_BACK_GRAPH) \
@@ -2761,44 +2811,6 @@ GC_EXTERN GC_VAR_ATTR size_t GC_page_size;
 GC_EXTERN GC_VAR_ATTR size_t GC_real_page_size;
 #else
 #  define GC_real_page_size GC_page_size
-#endif
-
-/*
- * Get heap memory from the OS.
- * Note that `sbrk`-like allocation is preferred, since it usually
- * makes it possible to merge consecutively allocated chunks.
- * It also avoids unintended recursion with `REDIRECT_MALLOC` macro
- * defined.  `GET_MEM()` argument should be of `size_t` type and
- * have no side-effect.  `GET_MEM()` returns `HBLKSIZE`-aligned chunk
- * (`NULL` means a failure).  In case of `MMAP_SUPPORTED`, the argument
- * must also be a multiple of a physical page size.
- * `GET_MEM` is currently not assumed to retrieve zero-filled space.
- */
-/* TODO: Take advantage of `GET_MEM()` returning a zero-filled space. */
-#if defined(ANY_MSWIN) || defined(MSWIN_XBOX1) || defined(OS2)
-GC_INNER void *GC_get_mem(size_t lb);
-#  define GET_MEM(lb) GC_get_mem(lb)
-#  if defined(CYGWIN) && !defined(USE_WINALLOC)
-#    define NEED_UNIX_GET_MEM
-#  endif
-#elif defined(DOS4GW) || defined(EMBOX) || defined(KOS) || defined(NEXT) \
-    || defined(NONSTOP) || defined(RTEMS) || defined(__CC_ARM)           \
-    || (defined(CSKY) && defined(NOSYS))                                 \
-    || (defined(SOLARIS) && !defined(USE_MMAP))
-/* TODO: Use `page_alloc()` directly on Embox. */
-#  if defined(REDIRECT_MALLOC) && !defined(CPPCHECK)
-#    error Malloc redirection is unsupported
-#  endif
-#  if defined(MMAP_SUPPORTED) && !defined(CPPCHECK)
-#    error Incorrect definition of MMAP_SUPPORTED
-#  endif
-#  define GET_MEM(lb)                                                        \
-    ((void *)PTR_ALIGN_UP((ptr_t)calloc(1, SIZET_SAT_ADD(lb, HBLKSIZE - 1)), \
-                          HBLKSIZE))
-#elif !defined(GET_MEM)
-GC_INNER void *GC_unix_get_mem(size_t lb);
-#  define GET_MEM(lb) GC_unix_get_mem(lb)
-#  define NEED_UNIX_GET_MEM
 #endif
 
 /*
