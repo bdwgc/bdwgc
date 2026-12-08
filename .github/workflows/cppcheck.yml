@@ -17,7 +17,7 @@ jobs:
         include:
           - name: Check unused (basic)
             args: >-
-              --enable=unusedFunction --max-configs=200
+              --enable=unusedFunction --max-configs=300
               --suppress=unusedFunction:libatomic_ops
               --suppress=unusedFunction:tests/gctest.c
               -D TEST_COVERAGE extra/gc.c tests/*.c
@@ -55,7 +55,7 @@ jobs:
       - name: Set cppcheck version
         id: version
         run: |
-          CPPCHECK_VER=2.21.1
+          CPPCHECK_VER=2.22.0
           KEY_SUFF=${{ runner.os }}-${{ runner.arch }}
           echo "version=$CPPCHECK_VER" >> $GITHUB_OUTPUT
           echo "cache_key=cppcheck-$CPPCHECK_VER-$KEY_SUFF" >> $GITHUB_OUTPUT
@@ -86,5 +86,5 @@ jobs:
       - name: Run cppcheck analysis
         run: >
           ~/cppcheck-install/bin/cppcheck --error-exitcode=2 --quiet
-          -D CPPCHECK -I include -I libatomic_ops/src
+          -D CPPCHECK -D STATIC=static -I include -I libatomic_ops/src
           --check-level=exhaustive --safety ${{ matrix.args }}
