@@ -962,7 +962,7 @@ GC_stopped_mark(GC_stop_func stop_func)
   GC_world_stopped = TRUE;
 #  elif defined(CPPCHECK)
   /* Workaround a warning about adjacent same `if` condition. */
-  (void)0;
+  GC_noop1(0);
 #  endif
 #endif
 
