@@ -271,7 +271,7 @@ weakmap_disclaim(void *obj_base)
 {
   struct weakmap *wm;
   struct weakmap_link **link;
-  void *header;
+  const void *header;
   void *obj;
   unsigned h;
 
