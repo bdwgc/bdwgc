@@ -901,17 +901,8 @@ custom_push_current_stack(ptr_t arg, void *context)
     ptr_t bs_lo;
     size_t stack_size;
 
-    {
-      /* TODO: Support real `ps_ofs` here. */
-#    ifdef CPPCHECK
-      volatile size_t ps_ofs = 0;
-#    else
-#      define ps_ofs 0
-#    endif
-
-      GET_PROCEDURE_STACK_LOCAL(ps_ofs, &bs_lo, &stack_size);
-#    undef ps_ofs
-    }
+    /* TODO: Support real `ps_ofs` here. */
+    GET_PROCEDURE_STACK_LOCAL(0 /* `ps_ofs` */, &bs_lo, &stack_size);
     GC_ASSERT(bs_lo != NULL && (ADDR(bs_lo) & (ALIGNMENT - 1)) == 0);
     GC_ASSERT((stack_size & (ALIGNMENT - 1)) == 0);
     pdata->push_all((void **)bs_lo, (void **)(bs_lo + stack_size), pdata->cd,

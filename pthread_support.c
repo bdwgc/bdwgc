@@ -911,10 +911,6 @@ GC_new_thread(thread_id_t self_id)
     result = &first_thread;
     first_thread.crtn = &first_crtn;
     GC_ASSERT(NULL == GC_threads[hv]);
-#  if defined(CPPCHECK) && defined(THREAD_SANITIZER) \
-      && defined(SIGNAL_BASED_STOP_WORLD)
-    GC_noop1((unsigned char)first_crtn.dummy[0]);
-#  endif
   } else {
     GC_stack_context_t crtn;
 

@@ -304,8 +304,6 @@ GC_stack_range_for(ptr_t *phi, thread_act_t thread, GC_thread p,
     /* `cpsr`, `fp`, `pc` and `sp` are skipped. */
     GC_push_one(state.THREAD_FLD(lr));
 
-#  elif defined(CPPCHECK)
-    lo = NULL;
 #  else
 #    error FIXME for non-arm/ppc/x86 architectures
 #  endif

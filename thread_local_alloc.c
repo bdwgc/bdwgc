@@ -16,7 +16,7 @@
 
 #if defined(THREAD_LOCAL_ALLOC)
 
-#  if !defined(THREADS) && !defined(CPPCHECK)
+#  ifndef THREADS
 #    error Invalid config - THREAD_LOCAL_ALLOC requires GC_THREADS
 #  endif
 

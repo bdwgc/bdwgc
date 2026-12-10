@@ -26,9 +26,8 @@
 
 #ifdef MAKE_BACK_GRAPH
 
-#  if (!defined(DBG_HDRS_ALL)                                          \
-       || (ALIGNMENT != CPP_PTRSZ / 8) /* `|| !defined(UNIX_LIKE)` */) \
-      && !defined(CPPCHECK)
+#  if !defined(DBG_HDRS_ALL) \
+      || (ALIGNMENT != CPP_PTRSZ / 8) /* `|| !defined(UNIX_LIKE)` */
 #    error The configuration does not support MAKE_BACK_GRAPH
 #  endif
 
