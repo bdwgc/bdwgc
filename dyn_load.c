@@ -686,12 +686,18 @@ GC_register_dynlib_callback(struct dl_phdr_info *info, size_t size, void *ptr)
 GC_INNER GC_bool
 GC_register_main_static_data(void)
 {
-#        if defined(DL_ITERATE_PHDR_STRONG) && !defined(CPPCHECK)
+#        ifdef DL_ITERATE_PHDR_STRONG
   /*
-   * If `dl_iterate_phdr` is not a weak symbol, then do not test against
-   * zero (otherwise a compiler might issue a warning).
+   * If `dl_iterate_phdr` is not a weak symbol, then do not test against 0
+   * (otherwise a compiler might issue a warning).
    */
+#          ifdef CPPCHECK
+  volatile int zero = 0;
+
+  return (GC_bool)zero;
+#          else
   return FALSE;
+#          endif
 #        else
   return 0 == COVERT_DATAFLOW(ADDR(dl_iterate_phdr));
 #        endif
