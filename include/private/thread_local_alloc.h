@@ -81,7 +81,7 @@ struct thread_local_freelists {
 };
 typedef struct thread_local_freelists *GC_tlfs;
 
-#  if defined(USE_CUSTOM_SPECIFIC) /*< placed first for CPPCHECK */
+#  if defined(USE_CUSTOM_SPECIFIC) /*< placed first for `CPPCHECK` */
 EXTERN_C_END
 #    include "specific.h"
 EXTERN_C_BEGIN
