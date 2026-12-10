@@ -217,7 +217,7 @@ GC_INNER void GC_print_all_smashed_proc(void);
 #endif /* !SHORT_DBG_HDRS */
 
 #if defined(KEEP_BACK_PTRS) || defined(MAKE_BACK_GRAPH)
-#  if defined(SHORT_DBG_HDRS) && !defined(CPPCHECK)
+#  ifdef SHORT_DBG_HDRS
 #    error Non-ptr stored in object results in GC_HAS_DEBUG_INFO malfunction
 /* We may mistakenly conclude that base has a debugging wrapper. */
 #  endif

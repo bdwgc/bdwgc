@@ -35,7 +35,10 @@
 
 #ifdef CPPCHECK
 #  undef CLOCKS_PER_SEC
+#  undef DATASTART_USES_XGETDATASTART
 #  undef FIXUP_POINTER
+#  undef GWW_VDB
+#  undef HBLKSIZE
 #  undef POINTER_MASK
 #  undef POINTER_SHIFT
 #  undef _MAX_PATH
@@ -811,10 +814,6 @@ EXTERN_C_BEGIN
 #  define PTR_ALIGN_UP(p, b)                                           \
     ((ptr_t)(((GC_uintptr_t)(p) + (GC_uintptr_t)(b) - (GC_uintptr_t)1) \
              & ~((GC_uintptr_t)(b) - (GC_uintptr_t)1)))
-#endif
-
-#ifdef CPPCHECK
-#  undef DATASTART_USES_XGETDATASTART
 #endif
 
 /*
@@ -2818,8 +2817,7 @@ extern int __end__[];
 #  define SVR4
 #endif
 
-#if !defined(DYNAMIC_LOADING) && defined(GC_DONT_REGISTER_MAIN_STATIC_DATA) \
-    || (defined(OPENBSD) && defined(CPPCHECK))
+#if !defined(DYNAMIC_LOADING) && defined(GC_DONT_REGISTER_MAIN_STATIC_DATA)
 #  undef DATASTART_USES_XGETDATASTART
 #endif
 
@@ -2910,6 +2908,7 @@ EXTERN_C_BEGIN
 
 #if defined(CPPCHECK) && !defined(THREADS)
 #  undef PARALLEL_MARK
+#  undef THREAD_LOCAL_ALLOC
 #endif
 
 #ifndef PARALLEL_MARK
@@ -3361,18 +3360,20 @@ extern GC_VAR_ATTR ptr_t GC_data_start;
 #  elif defined(GC_WIN32_PTHREADS) && defined(CYGWIN)
 #    error Inconsistent configuration (GC_PTHREADS)
 #  endif
-#  if defined(PARALLEL_MARK) && !defined(THREADS)
-#    error Invalid config: PARALLEL_MARK requires GC_THREADS
-#  endif
-#  if defined(GWW_VDB) && !defined(USE_WINALLOC)
-#    error Invalid config: GWW_VDB requires USE_WINALLOC
-#  endif
 #  if (defined(GC_FINDLEAK_DELAY_FREE) && defined(SHORT_DBG_HDRS)) \
       || ((defined(FIND_LEAK) || defined(GC_FINDLEAK_DELAY_FREE))  \
           && defined(NO_FIND_LEAK))
 #    error Invalid config: FIND_LEAK and NO_FIND_LEAK are mutually exclusive
 #  endif
 #endif /* !CPPCHECK */
+
+#if defined(PARALLEL_MARK) && !defined(THREADS)
+#  error Invalid config: PARALLEL_MARK requires GC_THREADS
+#endif
+
+#if defined(GWW_VDB) && !defined(USE_WINALLOC)
+#  error Invalid config: GWW_VDB requires USE_WINALLOC
+#endif
 
 #if defined(NO_FIND_LEAK) && !defined(DONT_USE_ATEXIT)
 #  define DONT_USE_ATEXIT
@@ -3911,7 +3912,7 @@ extern GC_VAR_ATTR ptr_t GC_data_start;
 #endif
 
 #if defined(DBG_HDRS_ALL) && defined(REDIRECT_MALLOC) \
-    && !defined(REDIRECT_MALLOC_DEBUG) && !defined(CPPCHECK)
+    && !defined(REDIRECT_MALLOC_DEBUG)
 #  error Debug variant of malloc replacement should be used if DBG_HDRS_ALL
 #endif
 

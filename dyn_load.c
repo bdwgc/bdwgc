@@ -44,8 +44,7 @@
 #  define GC_MUST_RESTORE_REDEFINED_DLOPEN
 #endif /* !GC_NO_DLOPEN */
 
-#if defined(SOLARISDL) && defined(THREADS) && !defined(SOLARIS) \
-    && !defined(CPPCHECK)
+#if defined(SOLARISDL) && defined(THREADS) && !defined(SOLARIS)
 #  error Fix mutual exclusion with dlopen
 #endif
 
@@ -315,7 +314,7 @@ EXTERN_C_END
 #        define ElfW(type) Elf32_##type
 #      elif ELFSIZE == 64
 #        define ElfW(type) Elf64_##type
-#      elif !defined(CPPCHECK)
+#      else
 #        error Missing ELFSIZE define
 #      endif
 #    else

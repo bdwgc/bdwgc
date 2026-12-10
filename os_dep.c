@@ -1047,9 +1047,6 @@ GC_set_and_save_fault_handler(GC_fault_handler_t h)
   old_bus_hand = signal(SIGBUS, h);
 #    endif
 #  endif /* !USE_SEGV_SIGACT */
-#  if defined(CPPCHECK) && defined(ADDRESS_SANITIZER)
-  GC_noop1((word)(GC_funcptr_uint)(&__asan_default_options));
-#  endif
 }
 #endif /* NEED_FIND_LIMIT || UNIX_LIKE || WRAP_MARK_SOME */
 
@@ -3971,9 +3968,6 @@ GC_dirty_init(void)
   }
 #      endif
 #    endif /* !MSWIN32 && !MSWINCE */
-#    if defined(CPPCHECK) && defined(ADDRESS_SANITIZER)
-  GC_noop1((word)(GC_funcptr_uint)(&__asan_default_options));
-#    endif
   return TRUE;
 }
 #  endif /* !DARWIN */

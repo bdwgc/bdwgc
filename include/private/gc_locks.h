@@ -342,7 +342,7 @@ GC_EXTERN volatile unsigned char GC_collecting;
       && (defined(USE_PTHREAD_LOCKS) || defined(USE_SPIN_LOCK))
 #    define GC_need_to_lock TRUE
 #  else
-#    if defined(GC_ALWAYS_MULTITHREADED) && !defined(CPPCHECK)
+#    ifdef GC_ALWAYS_MULTITHREADED
 #      error Runtime initialization of the allocator lock is needed!
 #    endif
 #    undef GC_ALWAYS_MULTITHREADED

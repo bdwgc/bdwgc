@@ -73,8 +73,7 @@ int GC_nacl_thread_used[MAX_NACL_GC_THREADS];
 
 #  else /* !NACL */
 
-#    if (!defined(AO_HAVE_load_acquire) || !defined(AO_HAVE_store_release)) \
-        && !defined(CPPCHECK)
+#    if !defined(AO_HAVE_load_acquire) || !defined(AO_HAVE_store_release)
 #      error AO_load_acquire and/or AO_store_release are missing;
 #      error please define AO_REQUIRE_CAS manually
 #    endif

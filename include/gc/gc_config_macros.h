@@ -331,7 +331,7 @@ typedef long ptrdiff_t;
 #      else
 #        define GC_ATTR_ALLOC_SIZE(argnum) /*< empty */
 #      endif
-#    elif GC_GNUC_PREREQ(4, 3) && !defined(__ICC) && !defined(CPPCHECK)
+#    elif GC_GNUC_PREREQ(4, 3) && !defined(__ICC)
 #      define GC_ATTR_ALLOC_SIZE(argnum) \
         __attribute__((__alloc_size__(argnum)))
 #      define GC_ATTR_CALLOC_SIZE(n, s) __attribute__((__alloc_size__(n, s)))
