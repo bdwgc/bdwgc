@@ -1604,7 +1604,11 @@ alloc_mark_stack(size_t n)
       GC_COND_LOG_PRINTF("Grew mark stack to %lu frames\n",
                          (unsigned long)GC_mark_stack_size);
     } else {
+#ifdef CPPCHECK
+      WARN("Failed to grow mark stack\n", 0);
+#else
       WARN("Failed to grow mark stack to %" WARN_PRIuPTR " frames\n", n);
+#endif
     }
   } else if (NULL == new_stack) {
     GC_err_printf("No space for mark stack\n");
