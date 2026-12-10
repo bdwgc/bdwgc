@@ -3020,8 +3020,17 @@ GC_wrap_pthread_create(pthread_t *new_thread,
       || defined(USE_SPIN_LOCK)
 /*
  * Spend a few cycles in a way that cannot introduce contention with
- * other threads.
+ * other threads.  A CPU spin hint is preferred because a bare compiler
+ * barrier emits no instruction, so the compiler (e.g. clang) may remove
+ * the whole loop.
  */
+#    ifndef GC_SPIN_HINT
+#      if defined(__GNUC__) && (defined(__i386__) || defined(__x86_64__))
+#        define GC_SPIN_HINT() __asm__ __volatile__("pause" : : : "memory")
+#      elif defined(__GNUC__) && defined(__aarch64__)
+#        define GC_SPIN_HINT() __asm__ __volatile__("isb" : : : "memory")
+#      endif
+#    endif
 #    define GC_PAUSE_SPIN_CYCLES 10
 STATIC void
 GC_pause(void)
@@ -3030,7 +3039,10 @@ GC_pause(void)
 
   for (i = 0; i < GC_PAUSE_SPIN_CYCLES; ++i) {
     /* Something that is unlikely to be optimized away. */
-#    if defined(AO_HAVE_compiler_barrier) && !defined(BASE_ATOMIC_OPS_EMULATED)
+#    ifdef GC_SPIN_HINT
+    GC_SPIN_HINT();
+#    elif defined(AO_HAVE_compiler_barrier) \
+        && !defined(BASE_ATOMIC_OPS_EMULATED)
     AO_compiler_barrier();
 #    else
     GC_noop1(i);
