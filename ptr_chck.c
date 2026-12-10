@@ -106,7 +106,7 @@ GC_API void *GC_CALL
 GC_is_valid_displacement(void *p)
 {
 #ifdef NO_ALL_INTERIOR_POINTERS
-  const /*< for CPPCHECK */
+  const /*< for `CPPCHECK` */
 #endif
       hdr *hhdr;
   struct hblk *h;

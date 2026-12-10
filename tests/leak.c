@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#ifdef DONT_INCLUDE_LEAK_DETECTOR /*< for CPPCHECK */
+#ifdef DONT_INCLUDE_LEAK_DETECTOR /*< for `CPPCHECK` */
 #  include <string.h>
 #  ifdef GC_REQUIRE_WCSDUP
 #    include <wchar.h>
