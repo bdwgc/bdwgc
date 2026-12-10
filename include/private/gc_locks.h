@@ -34,6 +34,10 @@
 
 EXTERN_C_BEGIN
 
+#  ifdef CPPCHECK
+#    undef GC_LOCK_IMPL_NEEDED
+#  endif
+
 #  if defined(NN_PLATFORM_CTR) || defined(NINTENDO_SWITCH)
 extern void GC_lock(void);
 extern void GC_unlock(void);
@@ -211,6 +215,7 @@ GC_EXTERN WapiMutex GC_allocate_ml_PSP2;
 #      undef USE_SPIN_LOCK
 #      define USE_SPIN_LOCK
 GC_INNER void GC_lock(void);
+#      define GC_LOCK_IMPL_NEEDED
 #      ifdef GC_ASSERTIONS
 #        define UNCOND_LOCK()                                            \
           {                                                              \
@@ -244,6 +249,7 @@ EXTERN_C_END
 EXTERN_C_BEGIN
 #      ifdef GC_ASSERTIONS
 GC_INNER void GC_lock(void);
+#        define GC_LOCK_IMPL_NEEDED
 #        define UNCOND_LOCK()              \
           {                                \
             GC_ASSERT(I_DONT_HOLD_LOCK()); \
@@ -291,6 +297,7 @@ GC_EXTERN pthread_mutex_t GC_allocate_ml;
 #            define UNCOND_LOCK() pthread_mutex_lock(&GC_allocate_ml)
 #          else
 GC_INNER void GC_lock(void);
+#            define GC_LOCK_IMPL_NEEDED
 #            define UNCOND_LOCK()                                \
               {                                                  \
                 if (pthread_mutex_trylock(&GC_allocate_ml) != 0) \

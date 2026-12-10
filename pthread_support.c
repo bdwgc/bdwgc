@@ -3011,9 +3011,12 @@ GC_wrap_pthread_create(pthread_t *new_thread,
 
 #  endif /* GC_PTHREADS && !PLATFORM_THREADS && !SN_TARGET_PSP2 */
 
-#  if ((defined(GC_PTHREADS_PARAMARK) || defined(USE_PTHREAD_LOCKS)) \
-       && !defined(NO_PTHREAD_TRYLOCK))                              \
-      || defined(USE_SPIN_LOCK)
+#  if defined(GC_LOCK_IMPL_NEEDED) && defined(USE_SPIN_LOCK)               \
+      || (((defined(PARALLEL_MARK) && defined(THREAD_SANITIZER)            \
+            && defined(GC_ASSERTIONS) && defined(CAN_CALL_ATFORK))         \
+           || (defined(GC_LOCK_IMPL_NEEDED) && defined(USE_PTHREAD_LOCKS)) \
+           || defined(GC_PTHREADS_PARAMARK))                               \
+          && !defined(NO_PTHREAD_TRYLOCK))
 
 /* Something that is unlikely to be optimized away, at least. */
 #    if defined(AARCH64) && defined(__GNUC__)
@@ -3045,15 +3048,17 @@ GC_pause(void)
   for (i = 0; i < GC_PAUSE_SPIN_CYCLES; ++i)
     SPIN_HINT();
 }
-#  endif /* USE_SPIN_LOCK || !NO_PTHREAD_TRYLOCK */
+#  endif
 
 #  ifndef SPIN_MAX
 /* Maximum number of calls to `GC_pause()` before give up. */
 #    define SPIN_MAX 128
 #  endif
 
-#  if (!defined(USE_SPIN_LOCK) && !defined(NO_PTHREAD_TRYLOCK) \
-       && defined(USE_PTHREAD_LOCKS))                          \
+#  if (defined(PARALLEL_MARK) && defined(THREAD_SANITIZER)           \
+       && defined(GC_ASSERTIONS) && defined(CAN_CALL_ATFORK))        \
+      || (defined(GC_LOCK_IMPL_NEEDED) && defined(USE_PTHREAD_LOCKS) \
+          && !defined(NO_PTHREAD_TRYLOCK))                           \
       || defined(GC_PTHREADS_PARAMARK)
 /*
  * If we do not want to use the below spinlock implementation, either
@@ -3114,7 +3119,7 @@ GC_generic_lock(pthread_mutex_t *lock)
 #    endif
   pthread_mutex_lock(lock);
 }
-#  endif /* !USE_SPIN_LOCK || ... */
+#  endif
 
 #  if defined(GC_PTHREADS) && !defined(GC_WIN32_THREADS)
 GC_INNER volatile unsigned char GC_collecting = FALSE;
@@ -3134,7 +3139,16 @@ GC_INNER volatile unsigned char GC_collecting = FALSE;
 GC_INNER unsigned long GC_lock_holder = NO_THREAD;
 #  endif
 
-#  if defined(USE_SPIN_LOCK)
+#  if defined(USE_PTHREAD_LOCKS) && !defined(USE_SPIN_LOCK)
+#    ifdef USE_RWLOCK
+GC_INNER pthread_rwlock_t GC_allocate_ml = PTHREAD_RWLOCK_INITIALIZER;
+#    else
+GC_INNER pthread_mutex_t GC_allocate_ml = PTHREAD_MUTEX_INITIALIZER;
+#    endif
+#  endif
+
+#  ifdef GC_LOCK_IMPL_NEEDED
+#    ifdef USE_SPIN_LOCK
 /*
  * Reasonably fast spin locks.  Basically the same implementation as
  * in STL `alloc.h` file.  This is not really the right way to do this
@@ -3142,10 +3156,10 @@ GC_INNER unsigned long GC_lock_holder = NO_THREAD;
  */
 
 /* Spin cycles if we suspect we are running on an uniprocessor. */
-#    define low_spin_max 30
+#      define low_spin_max 30
 
 /* Spin cycles for a multiprocessor. */
-#    define high_spin_max SPIN_MAX
+#      define high_spin_max SPIN_MAX
 
 static volatile AO_t spin_max = low_spin_max;
 
@@ -3199,7 +3213,7 @@ yield:
      * spins.  (Under Linux 2.4, this happens only for real-time processes.)
      * We want to minimize both behaviors here.
      */
-#    define SLEEP_THRESHOLD 12
+#      define SLEEP_THRESHOLD 12
 
     if (i < SLEEP_THRESHOLD) {
       sched_yield();
@@ -3220,36 +3234,24 @@ yield:
   }
 }
 
-#  elif defined(USE_PTHREAD_LOCKS)
-#    ifdef USE_RWLOCK
-GC_INNER pthread_rwlock_t GC_allocate_ml = PTHREAD_RWLOCK_INITIALIZER;
 #    else
-GC_INNER pthread_mutex_t GC_allocate_ml = PTHREAD_MUTEX_INITIALIZER;
-#    endif
-
-#    ifndef NO_PTHREAD_TRYLOCK
 GC_INNER void
 GC_lock(void)
 {
+#      ifndef NO_PTHREAD_TRYLOCK
   if (1 == GC_nprocs || is_collecting()) {
     pthread_mutex_lock(&GC_allocate_ml);
   } else {
     GC_generic_lock(&GC_allocate_ml);
   }
-}
-#    elif defined(GC_ASSERTIONS)
-GC_INNER void
-GC_lock(void)
-{
-#      ifdef USE_RWLOCK
+#      elif defined(USE_RWLOCK)
   (void)pthread_rwlock_wrlock(&GC_allocate_ml); /*< exclusive */
 #      else
   pthread_mutex_lock(&GC_allocate_ml);
 #      endif
 }
-#    endif /* NO_PTHREAD_TRYLOCK && GC_ASSERTIONS */
-
-#  endif /* !USE_SPIN_LOCK && USE_PTHREAD_LOCKS */
+#    endif
+#  endif /* GC_LOCK_IMPL_NEEDED */
 
 #  ifdef GC_PTHREADS_PARAMARK
 
