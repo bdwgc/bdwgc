@@ -3029,6 +3029,8 @@ GC_wrap_pthread_create(pthread_t *new_thread,
 #        define GC_SPIN_HINT() __asm__ __volatile__("pause" : : : "memory")
 #      elif defined(__GNUC__) && defined(__aarch64__)
 #        define GC_SPIN_HINT() __asm__ __volatile__("isb" : : : "memory")
+#      elif defined(__GNUC__)
+#        define GC_SPIN_HINT() __asm__ __volatile__("" : : : "memory")
 #      endif
 #    endif
 #    define GC_PAUSE_SPIN_CYCLES 10
