@@ -1336,6 +1336,14 @@ GC_finish_collection(void)
   COND_DUMP;
 #ifndef NO_FIND_LEAK
   if (GC_find_leak_inner) {
+#  if !defined(GC_NO_FINALIZATION) && !defined(GC_TOGGLE_REFS_NOT_NEEDED)
+    /*
+     * Mark the objects reachable from the collector internal structures
+     * only to prevent such objects to be reported as leaked ones and freed
+     * by `GC_print_all_errors()`.
+     */
+    GC_mark_togglerefs();
+#  endif
     set_all_fl_marks();
     /* This just checks; it does not really reclaim anything. */
     GC_start_reclaim(TRUE);

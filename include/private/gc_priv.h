@@ -454,7 +454,14 @@ GC_INNER void GC_finalize(void);
 #  ifndef GC_TOGGLE_REFS_NOT_NEEDED
 /* Process the "toggle-refs" before GC starts. */
 GC_INNER void GC_process_togglerefs(void);
+
+/*
+ * Mark the objects reachable from the collector internal structures only
+ * (i.e. the toggle-ref array which is not scanned by the roots-pushing code).
+ */
+GC_INNER void GC_mark_togglerefs(void);
 #  endif
+
 #  ifndef SMALL_CONFIG
 GC_INNER void GC_print_finalization_stats(void);
 #  endif
