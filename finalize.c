@@ -388,7 +388,7 @@ GC_process_togglerefs(void)
 
 STATIC void GC_normal_finalize_mark_proc(ptr_t);
 
-STATIC void
+GC_INNER void
 GC_mark_togglerefs(void)
 {
   size_t i;
