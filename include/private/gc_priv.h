@@ -4047,6 +4047,17 @@ GC_INNER GC_bool GC_is_vdb_for_static_roots(void);
 #  endif
 
 #  ifdef CAN_HANDLE_FORK
+#    ifdef UFFDWP_VDB
+/*
+ * Remove the write-protection of all registered heap pages and mark them
+ * as dirty.  This is needed to ensure the child process does not inherit
+ * write-protected page table entries.  Called with the allocator lock held,
+ * and no collection in progress.
+ */
+GC_INNER void GC_dirty_prepare_fork(void);
+#    else
+#      define GC_dirty_prepare_fork() (void)0
+#    endif
 #    if defined(PROC_VDB) || defined(SOFT_VDB) || defined(UFFDWP_VDB) \
         || (defined(MPROTECT_VDB) && defined(DARWIN) && defined(THREADS))
 /*
