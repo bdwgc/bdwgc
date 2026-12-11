@@ -193,14 +193,18 @@ GC_print_all_errors(void)
     GC_err_printf("Found %u leaked objects:\n", n_leaked);
     have_errors = TRUE;
   }
-  for (i = 0; i < n_leaked; i++) {
-    ptr_t p = leaked[i];
-
 #    ifndef SKIP_LEAKED_OBJECTS_PRINTING
-    GC_print_heap_obj(p);
+  for (i = 0; i < n_leaked; i++)
+    GC_print_heap_obj(leaked[i]);
 #    endif
-    GC_free(p);
-  }
+  /*
+   * Free the objects in the reverse order to keep the ascending-order
+   * invariant of small-object free lists (because `GC_reclaim_check()`
+   * collects leaked objects in ascending address order within each block
+   * and `GC_free()` pushes each object to the head of the free list).
+   */
+  for (i = n_leaked; i-- > 0;)
+    GC_free(leaked[i]);
 #  endif
 
   if (have_errors
@@ -259,7 +263,11 @@ GC_clear_block(ptr_t q, size_t sz)
 #ifdef ENABLE_DISCLAIM
 /*
  * Call reclaim notifier for block's kind on each unmarked object in block,
- * all within a pair of corresponding enter/leave callbacks.
+ * all within a pair of corresponding enter/leave callbacks.  Unlike
+ * `GC_reclaim_clear()`, the block is scanned in ascending address order
+ * to keep the order in which the disclaim callback is invoked unchanged.
+ * (Thus each reclaimed object is appended to the tail of the new list to
+ * still get the resulting list sorted in ascending address order.)
  */
 STATIC ptr_t
 GC_disclaim_and_reclaim(struct hblk *hbp, hdr *hhdr, size_t sz, ptr_t list,
@@ -267,6 +275,13 @@ GC_disclaim_and_reclaim(struct hblk *hbp, hdr *hhdr, size_t sz, ptr_t list,
 {
   size_t bit_no;
   ptr_t p, plim;
+  ptr_t new_list = NULL;
+  /*
+   * `new_list_tail` always points to the location holding the link of the
+   * last appended object (or to `new_list` itself while the list is empty);
+   * it is filled in with `list` (the incoming external list) at the end.
+   */
+  ptr_t *new_list_tail = &new_list;
   int(GC_CALLBACK * disclaim)(void *)
       = GC_obj_kinds[hhdr->hb_obj_kind].ok_disclaim_proc;
 
@@ -285,27 +300,29 @@ GC_disclaim_and_reclaim(struct hblk *hbp, hdr *hhdr, size_t sz, ptr_t list,
       INCR_MARKS(hhdr);
       p += sz;
     } else {
-      obj_link(p) = list;
-      list = p;
+      *new_list_tail = p;
+      new_list_tail = (ptr_t *)&obj_link(p);
       FREE_PROFILER_HOOK(p);
       p = GC_clear_block(p, sz);
       *pcount += sz;
     }
   }
-  return list;
+  *new_list_tail = list;
+  return new_list;
 }
 #endif /* ENABLE_DISCLAIM */
 
 /*
  * Restore unmarked small objects in `h` of size `sz` (in bytes) to the
- * object free list.  Returns the new list.  Clears unmarked objects.
+ * object free list.  Returns the new list sorted in ascending address order.
+ * Clears unmarked objects.
  */
 STATIC ptr_t
 GC_reclaim_clear(struct hblk *hbp, const hdr *hhdr, size_t sz, ptr_t list,
                  word *pcount)
 {
   size_t bit_no;
-  ptr_t p, plim;
+  ptr_t p;
 
   GC_ASSERT(hhdr == GC_find_header(hbp));
 #ifndef THREADS
@@ -314,21 +331,26 @@ GC_reclaim_clear(struct hblk *hbp, const hdr *hhdr, size_t sz, ptr_t list,
   /* Skip the assertion because of a potential race with `GC_realloc`. */
 #endif
   GC_ASSERT((sz & (sizeof(ptr_t) - 1)) == 0);
+#ifdef CPPCHECK
+  GC_noop1_ptr(hbp);
+#endif
 
-  /* Go through all objects in the block. */
-  p = hbp->hb_body;
-  plim = p + HBLKSIZE - sz;
-  for (bit_no = 0; ADDR_GE(plim, p); bit_no += MARK_BIT_OFFSET(sz)) {
-    if (mark_bit_from_hdr(hhdr, bit_no)) {
-      p += sz;
-    } else {
+  /* Go through all objects in the block in reverse order. */
+  p = hbp->hb_body + (HBLK_OBJS(sz) - 1) * sz;
+  bit_no = MARK_BIT_OFFSET(sz) * (HBLK_OBJS(sz) - 1);
+  for (;;) {
+    if (!mark_bit_from_hdr(hhdr, bit_no)) {
       /* The object is available - put it on list. */
       obj_link(p) = list;
       list = p;
       FREE_PROFILER_HOOK(p);
-      p = GC_clear_block(p, sz);
+      (void)GC_clear_block(p, sz);
       *pcount += sz;
     }
+    if (p == hbp->hb_body)
+      break;
+    p -= sz;
+    bit_no -= MARK_BIT_OFFSET(sz);
   }
   return list;
 }
@@ -340,16 +362,19 @@ GC_reclaim_uninit(struct hblk *hbp, const hdr *hhdr, size_t sz, ptr_t list,
 {
   size_t bit_no;
   word n_bytes_found = 0;
-  ptr_t p, plim;
+  ptr_t p;
 
 #ifndef THREADS
   GC_ASSERT(sz == hhdr->hb_sz);
 #endif
+#ifdef CPPCHECK
+  GC_noop1_ptr(hbp);
+#endif
 
-  /* Go through all objects in the block. */
-  p = hbp->hb_body;
-  plim = (ptr_t)hbp + HBLKSIZE - sz;
-  for (bit_no = 0; ADDR_GE(plim, p); bit_no += MARK_BIT_OFFSET(sz)) {
+  /* Go through all objects in the block in reverse order. */
+  p = hbp->hb_body + (HBLK_OBJS(sz) - 1) * sz;
+  bit_no = MARK_BIT_OFFSET(sz) * (HBLK_OBJS(sz) - 1);
+  for (;;) {
     if (!mark_bit_from_hdr(hhdr, bit_no)) {
       n_bytes_found += sz;
       /* The object is available - put it on list. */
@@ -357,7 +382,10 @@ GC_reclaim_uninit(struct hblk *hbp, const hdr *hhdr, size_t sz, ptr_t list,
       list = p;
       FREE_PROFILER_HOOK(p);
     }
-    p += sz;
+    if (p == hbp->hb_body)
+      break;
+    p -= sz;
+    bit_no -= MARK_BIT_OFFSET(sz);
   }
   *pcount += n_bytes_found;
   return list;
