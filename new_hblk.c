@@ -25,83 +25,87 @@
 STATIC ptr_t
 GC_build_fl_clear2(struct hblk *h, ptr_t ofl)
 {
-  ptr_t *p = (ptr_t *)h->hb_body;
-  ptr_t plim = (ptr_t)(h + 1);
+  ptr_t next = ofl;
+  ptr_t *p = (ptr_t *)(h + 1);
+  ptr_t *first = (ptr_t *)h->hb_body;
 
-  p[0] = ofl;
-  p[1] = NULL;
-  p[2] = (ptr_t)p;
-  p[3] = NULL;
-  for (p += 4; ADDR_LT((ptr_t)p, plim); p += 4) {
-    p[0] = (ptr_t)(p - 2);
-    p[1] = NULL;
-    p[2] = (ptr_t)p;
+  do {
+    p -= 4;
+    p[2] = next;
     p[3] = NULL;
-  }
-  return (ptr_t)(p - 2);
+    next = (ptr_t)(p + 2);
+    p[0] = next;
+    p[1] = NULL;
+    next = (ptr_t)p;
+  } while (p != first);
+  return next;
 }
 
 /* The same as above but uncleared objects. */
 STATIC ptr_t
 GC_build_fl2(struct hblk *h, ptr_t ofl)
 {
-  ptr_t *p = (ptr_t *)h->hb_body;
-  ptr_t plim = (ptr_t)(h + 1);
+  ptr_t next = ofl;
+  ptr_t *p = (ptr_t *)(h + 1);
+  ptr_t *first = (ptr_t *)h->hb_body;
 
-  p[0] = ofl;
-  p[2] = (ptr_t)p;
-  for (p += 4; ADDR_LT((ptr_t)p, plim); p += 4) {
-    p[0] = (ptr_t)(p - 2);
-    p[2] = (ptr_t)p;
-  }
-  return (ptr_t)(p - 2);
+  do {
+    p -= 4;
+    p[2] = next;
+    next = (ptr_t)(p + 2);
+    p[0] = next;
+    next = (ptr_t)p;
+  } while (p != first);
+  return next;
 }
 
 /* The same as above but for four-pointer cleared objects. */
 STATIC ptr_t
 GC_build_fl_clear4(struct hblk *h, ptr_t ofl)
 {
-  ptr_t *p = (ptr_t *)h->hb_body;
-  ptr_t plim = (ptr_t)(h + 1);
+  ptr_t next = ofl;
+  ptr_t *p = (ptr_t *)(h + 1);
+  ptr_t *first = (ptr_t *)h->hb_body;
 
-  p[0] = ofl;
-  p[1] = NULL;
-  p[2] = NULL;
-  p[3] = NULL;
-  for (p += 4; ADDR_LT((ptr_t)p, plim); p += 4) {
-    GC_PREFETCH_FOR_WRITE((ptr_t)(p + 64));
-    p[0] = (ptr_t)(p - 4);
+  do {
+    p -= 4;
+    GC_PREFETCH_FOR_WRITE((ptr_t)(p - 64));
+    p[0] = next;
     p[1] = NULL;
     CLEAR_DOUBLE(p + 2);
-  }
-  return (ptr_t)(p - 4);
+    next = (ptr_t)p;
+  } while (p != first);
+  return next;
 }
 
 /* The same as `GC_build_fl_clear4()` but uncleared objects. */
 STATIC ptr_t
 GC_build_fl4(struct hblk *h, ptr_t ofl)
 {
-  ptr_t *p = (ptr_t *)h->hb_body;
-  ptr_t plim = (ptr_t)(h + 1);
+  ptr_t next = ofl;
+  ptr_t *p = (ptr_t *)(h + 1);
+  ptr_t *first = (ptr_t *)h->hb_body;
 
-  p[0] = ofl;
-  p[4] = (ptr_t)p;
   /* Unroll the loop by 2. */
-  for (p += 8; ADDR_LT((ptr_t)p, plim); p += 8) {
-    GC_PREFETCH_FOR_WRITE((ptr_t)(p + 64));
-    p[0] = (ptr_t)(p - 4);
-    p[4] = (ptr_t)p;
-  }
-  return (ptr_t)(p - 4);
+  do {
+    p -= 8;
+    GC_PREFETCH_FOR_WRITE((ptr_t)(p - 64));
+    p[4] = next;
+    next = (ptr_t)(p + 4);
+    p[0] = next;
+    next = (ptr_t)p;
+  } while (p != first);
+  return next;
 }
 #endif /* !SMALL_CONFIG */
 
 GC_INNER ptr_t
 GC_build_fl(struct hblk *h, ptr_t list, size_t lg, GC_bool clear)
 {
-  ptr_t *p, *prev;
+  ptr_t *p;
   ptr_t plim; /*< points to last object in new `hblk` entity */
   size_t lpw = GRANULES_TO_PTRS(lg);
+  size_t lb = lpw * sizeof(ptr_t);
 
   /*
    * Do a few prefetches here, just because it is cheap.
@@ -139,26 +143,16 @@ GC_build_fl(struct hblk *h, ptr_t list, size_t lg, GC_bool clear)
   if (clear)
     BZERO(h, HBLKSIZE);
 
-  /* Add objects to free list. */
-  prev = (ptr_t *)h->hb_body; /*< one object behind `p` */
+  /* The last object to start. */
+  plim = (ptr_t)h + (HBLK_OBJS(lb) - 1) * lb;
 
-  /* The last place for the last object to start. */
-  plim = (ptr_t)h + HBLKSIZE - lpw * sizeof(ptr_t);
-
-  /* Make a list of all objects in `*h` with head as last object. */
-  for (p = prev + lpw; ADDR_GE(plim, (ptr_t)p); p += lpw) {
-    /* The current object's link points to last object. */
-    obj_link(p) = (ptr_t)prev;
-    prev = p;
+  /* Make a list of all objects in `*h` with head as first object. */
+  p = (ptr_t *)plim;
+  obj_link(p) = list;
+  while ((ptr_t)p != (ptr_t)h->hb_body) {
+    p -= lpw;
+    obj_link(p) = (ptr_t)(p + lpw);
   }
-  p -= lpw;
-  /* `p` now points to the last object. */
-
-  /*
-   * Put `p` (which is now head of list of objects in `*h`) as first pointer
-   * in the appropriate free list for this size.
-   */
-  *(ptr_t *)h = list;
   return (ptr_t)p;
 }
 

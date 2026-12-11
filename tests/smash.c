@@ -6,6 +6,7 @@
 
 #include "gc.h"
 #include "gc/gc_inline.h"
+#include "gc/gc_mark.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,6 +34,25 @@
 #  endif
 #endif
 
+static void
+check_free_list_order(void *list, int round)
+{
+  size_t hblk_size = GC_get_hblk_size();
+  void *p;
+
+  for (p = list; p != NULL; p = GC_NEXT(p)) {
+    const void *next = GC_NEXT(p);
+
+    if (next != NULL
+        && (GC_uintptr_t)p / hblk_size == (GC_uintptr_t)next / hblk_size
+        && (GC_uintptr_t)next <= (GC_uintptr_t)p) {
+      fprintf(stderr, "round %d: non-ascending free list: %p followed by %p\n",
+              round, p, next);
+      exit(1);
+    }
+  }
+}
+
 /*
  * Test that a collection clears the global free list of an object kind even
  * if the kind has no reclaim list yet.  Get pointer-free objects only through
@@ -52,6 +72,7 @@ test_many_round(int round)
 
   GC_generic_malloc_many(MANY_LB, GC_I_PTRFREE, &list);
   CHECK_OUT_OF_MEMORY(list);
+  check_free_list_order(list, round);
   for (p = list; p != NULL; p = GC_NEXT(p)) {
     if (GC_base(p) == NULL) {
       fprintf(stderr,

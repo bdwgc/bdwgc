@@ -3537,10 +3537,10 @@ GC_INNER void GC_new_hblk(size_t lg, int kind);
  * Build a free list for objects of size `lg` (in granules) inside heap
  * block `h`.  Clear objects inside `h` if `clear` argument is set.
  * Add `list` to the end of the free list we build.  Return the new
- * free list.  Normally called by `GC_new_hblk()`, but this could also
- * be called without the allocator lock, if we ensure that there is no
- * concurrent collection which might reclaim objects that we have not
- * yet allocated.
+ * free list; the objects are in ascending address order.  Normally called
+ * by `GC_new_hblk()`, but this could also be called without the allocator
+ * lock, if we ensure that there is no concurrent collection which might
+ * reclaim objects that we have not yet allocated.
  */
 GC_INNER ptr_t GC_build_fl(struct hblk *h, ptr_t list, size_t lg,
                            GC_bool clear);
