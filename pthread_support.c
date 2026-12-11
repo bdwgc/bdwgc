@@ -1608,6 +1608,14 @@ fork_prepare_proc(void)
 #      endif
   }
 #    endif
+#    ifndef GC_DISABLE_INCREMENTAL
+  /*
+   * Invoke the fork preparation handler before acquiring the dirty lock,
+   * as the handler (the `async_set_pht_entry_from_index()` call in it) may
+   * acquire and release the dirty lock on every dirty bit update.
+   */
+  GC_dirty_prepare_fork();
+#    endif
   GC_acquire_dirty_lock();
 }
 

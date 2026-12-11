@@ -4784,6 +4784,53 @@ uffdwp_monitor_thread(void *arg)
 
 #  ifdef CAN_HANDLE_FORK
 GC_INNER void
+GC_dirty_prepare_fork(void)
+{
+  /*
+   * Mark all the registered heap pages as dirty and remove their
+   * write-protection to ensure the child process does not inherit the
+   * write-protected page table entries.  This is needed because a fault on
+   * such a page in the child could neither be resolved by the child itself
+   * (as the `userfaultfd` object operates on the memory of the parent
+   * process only) nor by the monitor thread of the parent (as the monitor
+   * could only unprotect the memory of the parent process, not of the
+   * child one).  Although the kernel is expected to clear the write-protect
+   * state (and unregister the memory ranges) in the child on `fork`, do
+   * not rely on that (this is not guaranteed for all kernel versions and
+   * page sizes).  All the pages are marked as dirty (conservatively)
+   * because the real dirtiness could not be tracked for the pages written
+   * by other threads of the parent process after the write-protection
+   * removal until the heap pages are protected again by the next
+   * `GC_read_dirty()` call.
+   */
+  size_t i;
+
+  GC_ASSERT(I_HOLD_LOCK());
+  if (-1 == uffdwp_fd) {
+    /* The GC incremental mode is off. */
+    return;
+  }
+  /* Mark the pages as dirty. */
+  for (i = 0; i < GC_uffdwp_registered_sects; i++) {
+    ptr_t p = GC_heap_sects[i].hs_start;
+    ptr_t limit = p + GC_heap_sects[i].hs_bytes;
+
+    do {
+      async_set_pht_entry_from_index(GC_dirty_pages, PHT_HASH(p));
+      p += HBLKSIZE;
+    } while (ADDR_LT(p, limit));
+  }
+  /*
+   * Now remove the write-protection status.  This also wakes up the
+   * fault-blocked threads (if any).
+   */
+  for (i = 0; i < GC_uffdwp_registered_sects; i++) {
+    uffdwp_write_protect(uffdwp_fd, GC_heap_sects[i].hs_start,
+                         GC_heap_sects[i].hs_bytes, TRUE);
+  }
+}
+
+GC_INNER void
 GC_dirty_update_child(void)
 {
   GC_ASSERT(I_HOLD_LOCK());
