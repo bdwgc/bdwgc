@@ -25,13 +25,6 @@
 
 #  define ROUNDUP_WORDSZ(s) (((s) + GC_WORDSZ - 1) / GC_WORDSZ)
 
-static void *
-checkOOM(void *p)
-{
-  CHECK_OUT_OF_MEMORY(p);
-  return p;
-}
-
 /* Test basic functionality with small bitmap. */
 static void
 test_small_bitmap(void)
@@ -79,7 +72,7 @@ test_large_bitmap(void)
   TEST_ASSERT((d & GC_DS_TAGS) == GC_DS_PROC
               || (d & GC_DS_TAGS) == GC_DS_LENGTH);
   p = (void **)GC_MALLOC_EXPLICITLY_TYPED(large_size * sizeof(void *), d);
-  TEST_ASSERT(p != NULL);
+  CHECK_OUT_OF_MEMORY(p);
 }
 
 /* Test a very large bitmap. */
@@ -105,7 +98,7 @@ test_very_large_bitmap(void)
 
   p = (void **)GC_MALLOC_EXPLICITLY_TYPED_IGNORE_OFF_PAGE(
       very_large_size * sizeof(void *), d);
-  TEST_ASSERT(p != NULL);
+  CHECK_OUT_OF_MEMORY(p);
 }
 
 /* Test an edge case having bitmap with all bits set. */
@@ -129,7 +122,7 @@ test_all_bits_set(void)
   TEST_ASSERT(d != 0);
 
   p = (void **)GC_MALLOC_EXPLICITLY_TYPED(size * sizeof(void *), d);
-  TEST_ASSERT(p != NULL);
+  CHECK_OUT_OF_MEMORY(p);
 }
 
 /* Test edge case having a bitmap with only last bit set. */
@@ -150,7 +143,7 @@ test_last_bit_set(void)
   TEST_ASSERT(d != 0);
 
   p = (void **)GC_MALLOC_EXPLICITLY_TYPED(size * sizeof(void *), d);
-  TEST_ASSERT(p != NULL);
+  CHECK_OUT_OF_MEMORY(p);
 }
 
 /* Test multiple descriptors to check the extended descriptor array growth. */
@@ -182,7 +175,7 @@ test_multiple_descriptors(void)
 
     objects[i] = (void **)GC_MALLOC_EXPLICITLY_TYPED(size * sizeof(void *),
                                                      descriptors[i]);
-    TEST_ASSERT(objects[i] != NULL);
+    CHECK_OUT_OF_MEMORY(objects[i]);
   }
 }
 
@@ -214,7 +207,7 @@ test_typed_array_allocation(void)
 
   p = (void **)GC_CALLOC_EXPLICITLY_TYPED(nelements,
                                           element_size * sizeof(void *), d);
-  TEST_ASSERT(p != NULL);
+  CHECK_OUT_OF_MEMORY(p);
 }
 
 /* Test the scenario of memory growth and reallocation. */
@@ -249,7 +242,7 @@ test_memory_growth(void)
     TEST_ASSERT(descriptors[i] != 0);
     objects[i] = (void **)GC_MALLOC_EXPLICITLY_TYPED(size * sizeof(void *),
                                                      descriptors[i]);
-    TEST_ASSERT(objects[i] != NULL);
+    CHECK_OUT_OF_MEMORY(objects[i]);
   }
 }
 
@@ -274,6 +267,14 @@ test_edge_cases(void)
   TEST_ASSERT(d != 0);
 }
 
+struct two_ptr_s {
+  void *p[2];
+};
+
+struct three_ptr_s {
+  void *p[3];
+};
+
 /*
  * Test `GC_calloc_explicitly_typed()` with empty, pointer, and numeric
  * descriptors, including an overflowing object count.
@@ -284,8 +285,13 @@ test_calloc_et(void)
   GC_word empty_bm[2] = { 0, 0 };
   GC_word pointer_bm[1] = { 1 };
   GC_descr zero_d, pointer_d;
-  void *objects[8];
+  const char *c_obj;
   const void *obj;
+  const struct three_ptr_s *p3_obj;
+  void **p_objs[2];
+#  ifndef GC_NO_FINALIZATION
+  struct two_ptr_s *p2_objs[4];
+#  endif
   volatile size_t huge_n = (size_t)-1;
 
   zero_d = GC_make_descriptor(empty_bm, 0);
@@ -294,25 +300,31 @@ test_calloc_et(void)
   TEST_ASSERT(0 == zero_d);
   pointer_d = GC_make_descriptor(pointer_bm, 1);
   TEST_ASSERT(pointer_d != 0);
-
-  objects[0] = GC_malloc_explicitly_typed(1, pointer_d);
-  objects[1] = checkOOM(GC_calloc_explicitly_typed(2, sizeof(void *), 0));
-  objects[2]
-      = checkOOM(GC_calloc_explicitly_typed(1, sizeof(void *), pointer_d));
+  c_obj = (char *)GC_malloc_explicitly_typed(1, pointer_d);
+  CHECK_OUT_OF_MEMORY(c_obj);
+  p_objs[0] = (void **)GC_calloc_explicitly_typed(2, sizeof(void *), 0);
+  p_objs[1]
+      = (void **)GC_calloc_explicitly_typed(1, sizeof(void *), pointer_d);
+  CHECK_OUT_OF_MEMORY(p_objs[0]);
+  CHECK_OUT_OF_MEMORY(p_objs[1]);
 #  ifndef GC_NO_FINALIZATION
   /* These ones involve a complex descriptor (requiring finalization). */
-  objects[3] = checkOOM(GC_calloc_explicitly_typed(51, 2 * sizeof(void *), 1));
-  objects[4] = checkOOM(
-      GC_calloc_explicitly_typed(51, 2 * sizeof(void *), sizeof(void *)));
-  objects[5] = checkOOM(
-      GC_calloc_explicitly_typed(51, 2 * sizeof(void *), pointer_d));
-  objects[6] = checkOOM(
-      GC_calloc_explicitly_typed(52, 2 * sizeof(void *), pointer_d));
+  p2_objs[0] = (struct two_ptr_s *)GC_calloc_explicitly_typed(
+      51, sizeof(struct two_ptr_s), 1);
+  p2_objs[1] = (struct two_ptr_s *)GC_calloc_explicitly_typed(
+      51, sizeof(struct two_ptr_s), sizeof(void *));
+  p2_objs[2] = (struct two_ptr_s *)GC_calloc_explicitly_typed(
+      51, sizeof(struct two_ptr_s), pointer_d);
+  p2_objs[3] = (struct two_ptr_s *)GC_calloc_explicitly_typed(
+      52, sizeof(struct two_ptr_s), pointer_d);
+  CHECK_OUT_OF_MEMORY(p2_objs[0]);
+  CHECK_OUT_OF_MEMORY(p2_objs[1]);
+  CHECK_OUT_OF_MEMORY(p2_objs[2]);
+  CHECK_OUT_OF_MEMORY(p2_objs[3]);
 #  endif
-  objects[7]
-      = checkOOM(GC_calloc_explicitly_typed(2, 3 * sizeof(void *), pointer_d));
-  CHECK_OUT_OF_MEMORY(objects[0]); /*< use `objects` variable */
-
+  p3_obj = (struct three_ptr_s *)GC_calloc_explicitly_typed(
+      2, sizeof(struct three_ptr_s), pointer_d);
+  CHECK_OUT_OF_MEMORY(p3_obj);
   obj = GC_calloc_explicitly_typed(huge_n, 2, pointer_d);
   TEST_ASSERT(NULL == obj);
   GC_gcollect();
@@ -343,15 +355,15 @@ test_gc_collection(void)
   TEST_ASSERT(d != 0);
 
   obj1 = (void **)GC_MALLOC_EXPLICITLY_TYPED(size * sizeof(void *), d);
-  TEST_ASSERT(obj1 != NULL);
+  CHECK_OUT_OF_MEMORY(obj1);
   obj2 = (void **)GC_MALLOC_EXPLICITLY_TYPED(size * sizeof(void *), d);
-  TEST_ASSERT(obj2 != NULL);
+  CHECK_OUT_OF_MEMORY(obj2);
 
   /* Allocate some pointed-to objects. */
   ptr1 = GC_MALLOC(100);
-  TEST_ASSERT(ptr1 != NULL);
+  CHECK_OUT_OF_MEMORY(ptr1);
   ptr2 = GC_MALLOC(200);
-  TEST_ASSERT(ptr2 != NULL);
+  CHECK_OUT_OF_MEMORY(ptr2);
 
   /* Set some pointers in the typed objects. */
   obj1[0] = ptr1;
