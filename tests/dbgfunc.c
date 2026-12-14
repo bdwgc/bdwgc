@@ -582,7 +582,8 @@ test_nondebug_realloc_variants(void)
                          &bytes_since_gc, &total_bytes);
   TEST_ASSERT(heap_size > 0);
   TEST_ASSERT(GC_get_prof_stats(&stats, sizeof(stats)) == sizeof(stats));
-  TEST_ASSERT(GC_get_prof_stats(&large_stats.stats, sizeof(large_stats))
+  TEST_ASSERT(GC_get_prof_stats((struct GC_prof_stats_s *)&large_stats,
+                                sizeof(large_stats))
               == sizeof(stats));
   TEST_ASSERT(large_stats.extra[sizeof(stats)] == 0xff);
   TEST_ASSERT(GC_get_prof_stats((struct GC_prof_stats_s *)small_stats.b,
@@ -591,10 +592,12 @@ test_nondebug_realloc_variants(void)
   TEST_ASSERT(GC_get_prof_stats((struct GC_prof_stats_s *)small_stats.b, 0)
               == 0);
 #ifdef CPPCHECK
+  GC_noop1_ptr(&large_stats.stats);
   GC_noop1_ptr(&small_stats.stats);
 #endif
 #ifdef GC_THREADS
-  TEST_ASSERT(GC_get_prof_stats_unsafe(&large_stats.stats, sizeof(large_stats))
+  TEST_ASSERT(GC_get_prof_stats_unsafe((struct GC_prof_stats_s *)&large_stats,
+                                       sizeof(large_stats))
               == sizeof(stats));
   TEST_ASSERT(GC_get_prof_stats_unsafe((struct GC_prof_stats_s *)small_stats.b,
                                        sizeof(small_stats.b))
