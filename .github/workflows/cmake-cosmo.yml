@@ -37,7 +37,7 @@ jobs:
         with:
           version: latest
 
-      - name: Configure CMake targetting Cosmo
+      - name: Configure CMake targeting Cosmo
         run: >
           cmake -B ${{ github.workspace }}/build
           -S ${{ github.workspace }}
