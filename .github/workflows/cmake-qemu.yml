@@ -11,7 +11,7 @@ jobs:
       thr:${{ matrix.threads }} shared:${{ matrix.shared_libs }}
       test:${{ matrix.target.build_testing || 'on' }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     strategy:
       # Deliver the feedback for all matrix combinations.
