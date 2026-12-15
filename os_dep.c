@@ -1354,7 +1354,7 @@ os_main_stackbottom(void)
   ptr_t *p_libc_stack_end = &__libc_stack_end;
 
 #      ifdef CPPCHECK
-  GC_noop1_ptr(&p_libc_stack_end);
+  GC_noop1(ADDR(&p_libc_stack_end)); /*< not `GC_noop1_ptr()` */
 #      endif
   if (p_libc_stack_end != NULL && __libc_stack_end != NULL) {
 #      ifdef IA64
