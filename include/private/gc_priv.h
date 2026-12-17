@@ -288,7 +288,7 @@ EXTERN_C_END
 #ifndef GC_ATTR_NOINLINE
 #  if GC_GNUC_PREREQ(4, 0)
 #    define GC_ATTR_NOINLINE __attribute__((__noinline__))
-#  elif _MSC_VER >= 1400
+#  elif defined(_MSC_VER) && _MSC_VER >= 1400
 #    define GC_ATTR_NOINLINE __declspec(noinline)
 #  else
 #    define GC_ATTR_NOINLINE /*< empty */
@@ -603,7 +603,7 @@ EXTERN_C_END
 #      define NS_FRAC_TIME_DIFF(a, b) \
         ((unsigned long)(((a) - (b)) % 1000000UL))
 #    else
-#      if defined(GC_WINNT) && (_WIN32_WINNT >= 0x0600)
+#      if defined(GC_WINNT) && defined(_WIN32_WINNT) && _WIN32_WINNT >= 0x0600
 #        define CLOCK_TYPE ULONGLONG
 #        define GET_TIME(x) (void)(x = GetTickCount64())
 #      else
@@ -983,7 +983,7 @@ EXTERN_C_END
  * This now defaults to the (older) names without `__`, thus hopefully
  * not breaking any existing `Makefile.direct` builds.
  */
-#  if __DARWIN_UNIX03
+#  if defined(__DARWIN_UNIX03) && __DARWIN_UNIX03
 #    define THREAD_FLD_NAME(x) __##x
 #  else
 #    define THREAD_FLD_NAME(x) x
@@ -1009,7 +1009,7 @@ EXTERN_C_END
 #  include <mach/mach.h> /*< for `mach_port_t`, at least */
 #endif
 
-#if __STDC_VERSION__ >= 201112L
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
 #  include <assert.h> /*< for `static_assert` */
 #endif
 
@@ -3007,7 +3007,7 @@ GC_ATTR_NOINLINE GC_INNER ptr_t GC_approx_sp(void);
  *   - a crash in SystemZTargetLowering of libLLVM-3.8 (s390).
  */
 #  define STORE_APPROX_SP_TO(sp) (void)(sp = (ptr_t)(&sp))
-#elif (__GNUC__ >= 4 /* `GC_GNUC_PREREQ(4, 0)` */) \
+#elif defined(__GNUC__) && __GNUC__ >= 4 /*< `GC_GNUC_PREREQ(4, 0)` */ \
     && !defined(STACK_NOT_SCANNED)
 /* TODO: Use `GC_GNUC_PREREQ` after fixing a bug in cppcheck. */
 /* Note: l-value is passed instead of pointer to `sp` (because of cppcheck). */
@@ -4641,9 +4641,10 @@ GC_INNER word GC_compute_root_size(void);
 #endif
 
 /* Check a compile time assertion at compile time. */
-#if defined(_MSC_VER) && (_MSC_VER >= 1700)
+#if defined(_MSC_VER) && _MSC_VER >= 1700
 #  define GC_STATIC_ASSERT(e) static_assert(e, "static assertion failed: " #e)
-#elif defined(static_assert) && (__STDC_VERSION__ >= 201112L)
+#elif defined(static_assert) && defined(__STDC_VERSION__) \
+    && __STDC_VERSION__ >= 201112L
 #  define GC_STATIC_ASSERT(e)                                               \
     do { /* placed in `do`-`while` for proper formatting by clang-format */ \
       static_assert(e, #e);                                                 \

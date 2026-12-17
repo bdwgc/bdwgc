@@ -3677,7 +3677,7 @@ is_header_found_async(const void *p)
 #          define SEGV_ACCERR 2
 #        endif
 #        if defined(AARCH64) || defined(ARM32) || defined(MIPS) \
-            || (__FreeBSD__ >= 7 || defined(OPENBSD))
+            || (defined(__FreeBSD__) && __FreeBSD__ >= 7) || defined(OPENBSD)
 #          define CODE_OK (si->si_code == SEGV_ACCERR)
 #        elif defined(POWERPC)
 /* Pretend that we are AIM. */

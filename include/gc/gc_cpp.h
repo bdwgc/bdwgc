@@ -184,13 +184,15 @@ Cautions:
 
 #if !defined(GC_OPERATOR_SIZED_DELETE)       \
     && !defined(GC_NO_OPERATOR_SIZED_DELETE) \
-    && (__cplusplus >= 201402L || _MSVC_LANG >= 201402L) // C++14
+    && (__cplusplus >= 201402L               \
+        || (defined(_MSVC_LANG) && _MSVC_LANG >= 201402L)) // C++14
 #  define GC_OPERATOR_SIZED_DELETE
 #endif
 
 #if !defined(GC_OPERATOR_NEW_NOTHROW) && !defined(GC_NO_OPERATOR_NEW_NOTHROW) \
     && ((defined(GC_INCLUDE_NEW)                                              \
-         && (__cplusplus >= 201103L || _MSVC_LANG >= 201103L))                \
+         && (__cplusplus >= 201103L                                           \
+             || (defined(_MSVC_LANG) && _MSVC_LANG >= 201103L)))              \
         || defined(__NOTHROW_T_DEFINED))
 // Note: this might require defining `GC_INCLUDE_NEW` macro by client
 // before include `gc_cpp.h` file (on Windows).
@@ -205,7 +207,7 @@ Cautions:
 
 #ifndef GC_NEW_DELETE_NEED_THROW
 #  define GC_DECL_NEW_THROW /*< empty */
-#elif __cplusplus >= 201703L || _MSVC_LANG >= 201703L
+#elif __cplusplus >= 201703L || (defined(_MSVC_LANG) && _MSVC_LANG >= 201703L)
 // The "dynamic exception" syntax had been deprecated in C++11
 // and was removed in C++17.
 #  define GC_DECL_NEW_THROW noexcept(false)
