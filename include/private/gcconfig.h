@@ -375,7 +375,8 @@ EXTERN_C_BEGIN
 #  define MSWINCE
 #  define mach_type_known
 #else
-#  if ((defined(_MSDOS) || defined(_MSC_VER)) && (_M_IX86 >= 300))          \
+#  if ((defined(_MSDOS) || defined(_MSC_VER)) && defined(_M_IX86)           \
+       && _M_IX86 >= 300)                                                   \
       || (defined(_WIN32) && !defined(__CYGWIN32__) && !defined(__CYGWIN__) \
           && !defined(__INTERIX) && !defined(SYMBIAN))                      \
       || defined(__MINGW32__)
@@ -922,7 +923,7 @@ extern int _modules_data_start[], _apps_bss_end[];
 #  ifdef __ELF__
 #    define DYNAMIC_LOADING
 #    if (defined(__DragonFly__) || defined(__FreeBSD_kernel__) \
-         || __FreeBSD__ >= 7)                                  \
+         || (defined(__FreeBSD__) && __FreeBSD__ >= 7))        \
         && !defined(HAVE_DL_ITERATE_PHDR)
 #      define HAVE_DL_ITERATE_PHDR
 #    endif
@@ -2190,12 +2191,14 @@ extern int __data_start[] __attribute__((__weak__));
 #  ifdef DARWIN
 /* OS X, iOS, visionOS */
 #    define STACKBOTTOM MAKE_CPTR(0x16fdfffff)
-#    if (TARGET_OS_IPHONE || TARGET_OS_XR || TARGET_OS_VISION)
+#    if (defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE \
+         || (defined(TARGET_OS_XR) && TARGET_OS_XR)    \
+         || (defined(TARGET_OS_VISION) && TARGET_OS_VISION))
 /*
  * `MPROTECT_VDB` causes use of non-public API like `exc_server`, this
  * could be a reason for blocking the client application in the store.
  */
-#    elif TARGET_OS_OSX
+#    elif defined(TARGET_OS_OSX) && TARGET_OS_OSX
 #      define MPROTECT_VDB
 #    endif
 #  endif
@@ -2852,7 +2855,7 @@ EXTERN_C_BEGIN
 #  endif
 #endif /* !ANY_MSWIN && !GETPAGESIZE */
 
-#if defined(HOST_ANDROID) && !(__ANDROID_API__ >= 23)           \
+#if defined(HOST_ANDROID) && __ANDROID_API__ < 23               \
     && ((defined(MIPS) && (CPP_WORDSZ == 32)) || defined(ARM32) \
         || defined(I386) /* but not x32 */)
 /*
@@ -2874,9 +2877,10 @@ EXTERN_C_BEGIN
 #  define SUNOS5SIGS
 #endif
 
-#if (defined(FREEBSD)                                     \
-     && (defined(__DragonFly__) || defined(__GLIBC__)     \
-         || __FreeBSD_kernel__ >= 4 || __FreeBSD__ >= 4)) \
+#if (defined(FREEBSD)                                                \
+     && (defined(__DragonFly__) || defined(__GLIBC__)                \
+         || (defined(__FreeBSD_kernel__) && __FreeBSD_kernel__ >= 4) \
+         || (defined(__FreeBSD__) && __FreeBSD__ >= 4)))             \
     || defined(HPUX)
 #  define SUNOS5SIGS
 #endif
@@ -3244,7 +3248,7 @@ EXTERN_C_BEGIN
 #    define PREFETCH(x) __builtin_prefetch((x), 0, 0)
 #  elif defined(_MSC_VER) && !defined(NO_PREFETCH)                      \
       && (defined(_M_IX86) || defined(_M_X64)) && !defined(_CHPE_ONLY_) \
-      && (_MSC_VER >= 1900 /* VS 2015+ */)
+      && _MSC_VER >= 1900 /*< VS 2015+ */
 EXTERN_C_END
 #    include <intrin.h>
 EXTERN_C_BEGIN
@@ -3455,7 +3459,7 @@ extern GC_VAR_ATTR ptr_t GC_data_start;
  */
 #if defined(__clang__) && defined(MSWIN32) \
     && (defined(X86_64) || defined(AARCH64))
-#  if !__is_identifier(__try)
+#  if defined(__is_identifier) && !__is_identifier(__try)
 #    define CLANG_SEH_SUPPORT
 #  endif
 #endif
@@ -3630,7 +3634,8 @@ extern GC_VAR_ATTR ptr_t GC_data_start;
 #endif
 
 #if defined(GC_GCJ_SUPPORT) && defined(THREAD_LOCAL_ALLOC) \
-    && !(GC_GCJ_MARK_DESCR_OFFSET > GC_SIZEOF_PTR)
+    && (!defined(GC_GCJ_MARK_DESCR_OFFSET)                 \
+        || GC_GCJ_MARK_DESCR_OFFSET <= GC_SIZEOF_PTR)
 #  define THREAD_GCJ_FREELISTS
 #endif
 

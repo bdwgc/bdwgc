@@ -67,7 +67,7 @@
 #  include <assert.h>
 #endif
 
-#if defined(_DEBUG) && (_MSC_VER >= 1900 /* VS 2015+ */)
+#if defined(_MSC_VER) && defined(_DEBUG) && _MSC_VER >= 1900 /*< VS 2015+ */
 #  ifndef _CRTDBG_MAP_ALLOC
 #    define _CRTDBG_MAP_ALLOC
 #  endif
@@ -2268,7 +2268,8 @@ enable_incremental_mode(void)
 #endif
 }
 
-#if defined(_DEBUG) && (_MSC_VER >= 1900 /* VS 2015+ */) && !defined(THREADS)
+#if defined(_MSC_VER) && defined(_DEBUG) && _MSC_VER >= 1900 /*< VS 2015+ */ \
+    && !defined(THREADS)
 /*
  * Ensure that there is no system-malloc-allocated objects at normal exit
  * (i.e. no such memory leaked).

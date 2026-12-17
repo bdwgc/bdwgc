@@ -256,7 +256,7 @@ GC_register_dynamic_libraries(void)
 #      include <link.h>
 #    endif /* HOST_ANDROID */
 #    if ((defined(HOST_ANDROID) && !defined(GC_DONT_DEFINE_LINK_MAP) \
-          && !(__ANDROID_API__ >= 21))                               \
+          && __ANDROID_API__ < 21)                                   \
          || defined(SERENITY))                                       \
         && !defined(USE_PROC_FOR_LIBRARIES)
 /*
@@ -310,9 +310,9 @@ EXTERN_C_END
 #        define ElfW(type) Elf64_##type
 #      endif
 #    elif defined(NETBSD) || defined(OPENBSD)
-#      if ELFSIZE == 32
+#      if defined(ELFSIZE) && ELFSIZE == 32
 #        define ElfW(type) Elf32_##type
-#      elif ELFSIZE == 64
+#      elif defined(ELFSIZE) && ELFSIZE == 64
 #        define ElfW(type) Elf64_##type
 #      else
 #        error Missing ELFSIZE define
@@ -539,7 +539,7 @@ EXTERN_C_END
 
 #      ifdef HAVE_DL_ITERATE_PHDR
 #        if defined(__DragonFly__) || defined(__FreeBSD_kernel__) \
-            || (defined(FREEBSD) && __FreeBSD__ >= 7)
+            || (defined(__FreeBSD__) && __FreeBSD__ >= 7)
 /*
  * On the FreeBSD system, any target system at major version 7 shall have
  * `dl_iterate_phdr`; therefore, we need not make it weak as below.

@@ -27,7 +27,7 @@
 #ifndef GC_ATTR_NOINLINE
 #  if GC_GNUC_PREREQ(4, 0)
 #    define GC_ATTR_NOINLINE __attribute__((__noinline__))
-#  elif _MSC_VER >= 1400
+#  elif defined(_MSC_VER) && _MSC_VER >= 1400
 #    define GC_ATTR_NOINLINE __declspec(noinline)
 #  else
 #    define GC_ATTR_NOINLINE /*< empty */
