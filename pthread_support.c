@@ -3057,8 +3057,8 @@ GC_wrap_pthread_create(pthread_t *new_thread,
 #      define SPIN_HINT() __asm__ __volatile__("isb" : : : "memory")
 #    elif (defined(I386) || defined(X86_64)) && defined(__GNUC__)
 #      define SPIN_HINT() __asm__ __volatile__("pause" : : : "memory")
-#    elif (defined(I386) || defined(X86_64)) \
-        && (_MSC_VER >= 1900 /* VS 2015+ */)
+#    elif (defined(I386) || defined(X86_64)) && defined(_MSC_VER) \
+        && (_MSC_VER >= 1900 /*< VS 2015+ */)
 #      include <intrin.h> /*< for `_mm_pause()` */
 #      define SPIN_HINT() _mm_pause()
 #    elif defined(__GNUC__) /*< for other CPU architectures */
