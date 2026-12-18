@@ -160,6 +160,7 @@ gc.def
 .vscode/
 
 # AI agents:
+/.review-worktrees/
 /.workspace_rag/
 
 # Code analysis tools:
