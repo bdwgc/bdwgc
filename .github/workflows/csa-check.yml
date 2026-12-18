@@ -15,9 +15,9 @@ jobs:
 
       matrix:
         include:
-          - os: macos-latest
+          - os: macos-26-intel
             cflags_extra: -m32
-          - os: ubuntu-latest
+          - os: ubuntu-26.04-arm
             cflags_extra: >-
               -D ALL_INTERIOR_POINTERS
               -D CHECKSUMS
