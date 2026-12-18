@@ -25,7 +25,13 @@
 
 /* Copied from `gc_priv.h` file. */
 #ifndef GC_ATTR_NOINLINE
-#  if GC_GNUC_PREREQ(4, 0)
+#  if defined(__has_attribute) && !defined(CPPCHECK)
+#    if __has_attribute(__noinline__)
+#      define GC_ATTR_NOINLINE __attribute__((__noinline__))
+#    else
+#      define GC_ATTR_NOINLINE /*< empty */
+#    endif
+#  elif GC_GNUC_PREREQ(3, 1)
 #    define GC_ATTR_NOINLINE __attribute__((__noinline__))
 #  elif defined(_MSC_VER) && _MSC_VER >= 1400
 #    define GC_ATTR_NOINLINE __declspec(noinline)
