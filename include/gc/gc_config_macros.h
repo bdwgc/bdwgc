@@ -308,7 +308,13 @@ typedef long ptrdiff_t;
  */
 #    ifdef GC_OOM_FUNC_RETURNS_ALIAS
 #      define GC_ATTR_MALLOC /*< empty */
-#    elif GC_GNUC_PREREQ(3, 1)
+#    elif defined(__has_attribute) && !defined(CPPCHECK)
+#      if __has_attribute(__malloc__)
+#        define GC_ATTR_MALLOC __attribute__((__malloc__))
+#      else
+#        define GC_ATTR_MALLOC /*< empty */
+#      endif
+#    elif GC_GNUC_PREREQ(2, 96)
 #      define GC_ATTR_MALLOC __attribute__((__malloc__))
 #    elif defined(_MSC_VER) && _MSC_VER >= 1900 && !defined(__EDG__)
 #      define GC_ATTR_MALLOC \
@@ -345,7 +351,13 @@ typedef long ptrdiff_t;
 #  endif
 
 #  ifndef GC_ATTR_NONNULL
-#    if GC_GNUC_PREREQ(4, 0)
+#    if defined(__has_attribute) && !defined(CPPCHECK)
+#      if __has_attribute(__nonnull__)
+#        define GC_ATTR_NONNULL(argnum) __attribute__((__nonnull__(argnum)))
+#      else
+#        define GC_ATTR_NONNULL(argnum) /*< empty */
+#      endif
+#    elif GC_GNUC_PREREQ(3, 3)
 #      define GC_ATTR_NONNULL(argnum) __attribute__((__nonnull__(argnum)))
 #    else
 #      define GC_ATTR_NONNULL(argnum) /*< empty */
@@ -353,7 +365,13 @@ typedef long ptrdiff_t;
 #  endif
 
 #  ifndef GC_ATTR_CONST
-#    if GC_GNUC_PREREQ(4, 0)
+#    if defined(__has_attribute) && !defined(CPPCHECK)
+#      if __has_attribute(__const__)
+#        define GC_ATTR_CONST __attribute__((__const__))
+#      else
+#        define GC_ATTR_CONST /*< empty */
+#      endif
+#    elif GC_GNUC_PREREQ(2, 5)
 #      define GC_ATTR_CONST __attribute__((__const__))
 #    else
 #      define GC_ATTR_CONST /*< empty */
@@ -364,7 +382,13 @@ typedef long ptrdiff_t;
 #    ifdef GC_BUILD
 #      undef GC_ATTR_DEPRECATED
 #      define GC_ATTR_DEPRECATED /*< empty */
-#    elif GC_GNUC_PREREQ(4, 0)
+#    elif defined(__has_attribute) && !defined(CPPCHECK)
+#      if __has_attribute(__deprecated__)
+#        define GC_ATTR_DEPRECATED __attribute__((__deprecated__))
+#      else
+#        define GC_ATTR_DEPRECATED /*< empty */
+#      endif
+#    elif GC_GNUC_PREREQ(3, 2)
 #      define GC_ATTR_DEPRECATED __attribute__((__deprecated__))
 #    elif defined(_MSC_VER) && _MSC_VER >= 1200
 #      define GC_ATTR_DEPRECATED __declspec(deprecated)
@@ -374,7 +398,13 @@ typedef long ptrdiff_t;
 #  endif
 
 #  ifndef GC_ATTR_NORETURN
-#    if GC_GNUC_PREREQ(2, 7)
+#    if defined(__has_attribute) && !defined(CPPCHECK)
+#      if __has_attribute(__noreturn__)
+#        define GC_ATTR_NORETURN __attribute__((__noreturn__))
+#      else
+#        define GC_ATTR_NORETURN /*< empty */
+#      endif
+#    elif GC_GNUC_PREREQ(2, 7)
 #      define GC_ATTR_NORETURN __attribute__((__noreturn__))
 #    elif defined(_MSC_VER) && _MSC_VER >= 1310 /*< VS 2003+ */ \
         || defined(__WATCOMC__)
