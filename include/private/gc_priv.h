@@ -4158,7 +4158,14 @@ GC_INNER void GC_marked_for_finalization(ptr_t dest);
 void GC_noop6(word, word, word, word, word, word);
 
 #ifndef GC_ATTR_FORMAT_PRINTF
-#  if GC_GNUC_PREREQ(3, 0)
+#  if defined(__has_attribute) && !defined(CPPCHECK)
+#    if __has_attribute(__format__)
+#      define GC_ATTR_FORMAT_PRINTF(spec_argnum, first_checked) \
+        __attribute__((__format__(__printf__, spec_argnum, first_checked)))
+#    else
+#      define GC_ATTR_FORMAT_PRINTF(spec_argnum, first_checked)
+#    endif
+#  elif GC_GNUC_PREREQ(2, 7)
 #    define GC_ATTR_FORMAT_PRINTF(spec_argnum, first_checked) \
       __attribute__((__format__(__printf__, spec_argnum, first_checked)))
 #  else
