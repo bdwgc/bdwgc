@@ -376,7 +376,8 @@ typedef long ptrdiff_t;
 #  ifndef GC_ATTR_NORETURN
 #    if GC_GNUC_PREREQ(2, 7)
 #      define GC_ATTR_NORETURN __attribute__((__noreturn__))
-#    elif defined(_MSC_VER) && _MSC_VER >= 1310 /*< VS 2003+ */
+#    elif defined(_MSC_VER) && _MSC_VER >= 1310 /*< VS 2003+ */ \
+        || defined(__WATCOMC__)
 #      define GC_ATTR_NORETURN __declspec(noreturn)
 #    elif defined(__NORETURN) /*< used in Solaris */
 #      define GC_ATTR_NORETURN __NORETURN
