@@ -1711,6 +1711,12 @@ GC_deinit(void)
   if (!GC_is_initialized)
     return;
 
+#  ifdef USE_WRITE_FAULT_VEH
+  if (GC_write_fault_veh != NULL) {
+    (void)RemoveVectoredExceptionHandler(GC_write_fault_veh);
+    /* `GC_write_fault_veh` is cleared by the following `BZERO()` call. */
+  }
+#  endif
   BZERO(&GC_arrays, sizeof(GC_arrays)); /*< clears GC_is_initialized */
   GC_gc_no = 0;
   GC_dont_gc = FALSE;

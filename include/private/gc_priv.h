@@ -2387,6 +2387,11 @@ struct _GC_arrays {
 #  endif
 #endif
 
+#ifdef USE_WRITE_FAULT_VEH
+#  define GC_write_fault_veh GC_arrays._write_fault_veh
+  void *_write_fault_veh;
+#endif
+
 #ifdef TRACE_BUF
 #  define GC_trace_buf_pos GC_arrays._trace_buf_pos
   size_t _trace_buf_pos; /*< an index in the circular buffer */
@@ -4372,6 +4377,10 @@ GC_INNER GC_bool GC_gww_dirty_init(void);
       || (defined(DONT_PROTECT_PTRFREE) && !defined(UFFDWP_VDB))
 GC_INNER GC_bool GC_is_mprotect_vdb(void);
 #  endif
+#  if defined(GC_WIN32_THREADS) && !defined(CYGWIN) \
+      || defined(USE_WRITE_FAULT_VEH)
+GC_INNER void GC_set_write_fault_handler(void);
+#  endif
 #endif
 
 #if defined(CHECKSUMS) || defined(PROC_VDB)
@@ -4490,9 +4499,6 @@ GC_INNER void GC_get_next_stack(ptr_t start, ptr_t limit, ptr_t *plo,
                                 ptr_t *phi);
 #  endif
 
-#  if defined(MPROTECT_VDB) && !defined(CYGWIN)
-GC_INNER void GC_set_write_fault_handler(void);
-#  endif
 #  if defined(WRAP_MARK_SOME) && defined(HAS_WIN32_THREADS_DISCOVERY)
 /*
  * Did we invalidate mark phase with an unexpected thread start?

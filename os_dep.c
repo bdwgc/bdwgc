@@ -3626,7 +3626,7 @@ typedef void (*SIG_HNDLR_PTR)(int, siginfo_t *, void *);
 typedef void (*PLAIN_HNDLR_PTR)(int);
 #  endif /* !DARWIN && !MSWIN32 && !MSWINCE */
 
-#  ifndef DARWIN
+#  if !defined(DARWIN) && !defined(USE_WRITE_FAULT_VEH)
 /* Also old `MSWIN32` `ACCESS_VIOLATION` filter. */
 STATIC GC_VAR_ATTR SIG_HNDLR_PTR GC_old_segv_handler = 0;
 #    ifdef USE_BUS_SIGACT
@@ -3636,7 +3636,7 @@ STATIC GC_VAR_ATTR GC_bool GC_old_bus_handler_used_si = FALSE;
 #    if !defined(MSWIN32) && !defined(MSWINCE)
 STATIC GC_VAR_ATTR GC_bool GC_old_segv_handler_used_si = FALSE;
 #    endif
-#  endif /* !DARWIN */
+#  endif
 
 #  ifdef THREADS
 /*
@@ -3752,6 +3752,14 @@ GC_write_fault_handler(struct _EXCEPTION_POINTERS *exc_info)
     in_allocd_block = is_header_found_async(addr);
 #    endif
     if (!in_allocd_block) {
+#    ifdef USE_WRITE_FAULT_VEH
+      /*
+       * The handler is installed as a first-chance VEH, so the client's
+       * top-level unhandled exception filter (if any) is intact; pass the
+       * fault to other handlers.
+       */
+      return EXCEPTION_CONTINUE_SEARCH;
+#    else
       /*
        * FIXME: We should make sure that we invoke the old handler with the
        * appropriate calling sequence, which often depends on `SA_SIGINFO`.
@@ -3760,46 +3768,47 @@ GC_write_fault_handler(struct _EXCEPTION_POINTERS *exc_info)
       /* Heap blocks now begin and end on page boundaries. */
       SIG_HNDLR_PTR old_handler;
 
-#    if defined(MSWIN32) || defined(MSWINCE)
+#      if defined(MSWIN32) || defined(MSWINCE)
       old_handler = GC_old_segv_handler;
-#    else
+#      else
       GC_bool used_si;
 
-#      ifdef USE_BUS_SIGACT
+#        ifdef USE_BUS_SIGACT
       if (sig == SIGBUS) {
         old_handler = GC_old_bus_handler;
         used_si = GC_old_bus_handler_used_si;
       } else
-#      endif
+#        endif
       /* else */ {
         old_handler = GC_old_segv_handler;
         used_si = GC_old_segv_handler_used_si;
       }
-#    endif
+#      endif
 
       if ((GC_funcptr_uint)old_handler == (GC_funcptr_uint)SIG_DFL) {
-#    if !defined(MSWIN32) && !defined(MSWINCE)
+#      if !defined(MSWIN32) && !defined(MSWINCE)
         ABORT_ARG1("Unexpected segmentation fault outside heap", " at %p",
                    (void *)addr);
-#    else
+#      else
         return EXCEPTION_CONTINUE_SEARCH;
-#    endif
+#      endif
       } else {
         /*
          * FIXME: This code should probably check if the old signal handler
          * used the traditional style and if so, call it using that style.
          */
-#    if defined(MSWIN32) || defined(MSWINCE)
+#      if defined(MSWIN32) || defined(MSWINCE)
         return (*old_handler)(exc_info);
-#    else
+#      else
         if (used_si)
           ((SIG_HNDLR_PTR)old_handler)(sig, si, raw_sc);
         else
           /* FIXME: Should pass nonstandard arguments as well. */
           ((PLAIN_HNDLR_PTR)(GC_funcptr_uint)old_handler)(sig);
         return;
-#    endif
+#      endif
       }
+#    endif
     }
     MP_PROTECT_INNER(h, GC_page_size, TRUE); /*< unprotect */
     /*
@@ -3837,11 +3846,25 @@ GC_write_fault_handler(struct _EXCEPTION_POINTERS *exc_info)
 #    endif
 }
 
-#    if defined(GC_WIN32_THREADS) && !defined(CYGWIN)
+#    if defined(GC_WIN32_THREADS) && !defined(CYGWIN) \
+        || defined(USE_WRITE_FAULT_VEH)
 GC_INNER void
 GC_set_write_fault_handler(void)
 {
+#      ifdef USE_WRITE_FAULT_VEH
+  if (NULL == GC_write_fault_veh) {
+    /*
+     * Install as a first-chance handler to run before the ASan one
+     * (and any other VEH installed earlier).
+     */
+    GC_write_fault_veh
+        = AddVectoredExceptionHandler(1 /*< first */, GC_write_fault_handler);
+    if (NULL == GC_write_fault_veh)
+      ABORT("AddVectoredExceptionHandler failed (mprotect)");
+  }
+#      else
   SetUnhandledExceptionFilter(GC_write_fault_handler);
+#      endif
 }
 #    endif
 
@@ -3903,7 +3926,9 @@ GC_dirty_init(void)
 
   GC_VERBOSE_LOG_PRINTF(
       "Initializing mprotect virtual dirty bit implementation\n");
-#    ifdef MSWIN32
+#    ifdef USE_WRITE_FAULT_VEH
+  GC_set_write_fault_handler();
+#    elif defined(MSWIN32)
   GC_old_segv_handler = SetUnhandledExceptionFilter(GC_write_fault_handler);
   if (GC_old_segv_handler != NULL) {
     GC_COND_LOG_PRINTF("Replaced other UnhandledExceptionFilter\n");

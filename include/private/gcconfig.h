@@ -3857,6 +3857,13 @@ extern GC_VAR_ATTR ptr_t GC_data_start;
 #  endif
 #endif /* !__has_feature */
 
+#if defined(ADDRESS_SANITIZER) && defined(MPROTECT_VDB) && defined(MSWIN32) \
+    && !defined(USE_WRITE_FAULT_VEH)
+#  define USE_WRITE_FAULT_VEH
+#elif defined(CPPCHECK) && (!defined(MPROTECT_VDB) || !defined(MSWIN32))
+#  undef USE_WRITE_FAULT_VEH
+#endif
+
 #if defined(SPARC)
 /* Stack clearing is crucial, and we include assembly code to do it well. */
 #  define ASM_CLEAR_CODE
