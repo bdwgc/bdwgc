@@ -373,6 +373,9 @@ typedef long ptrdiff_t;
 #      endif
 #    elif GC_GNUC_PREREQ(2, 5)
 #      define GC_ATTR_CONST __attribute__((__const__))
+#    elif defined(_MSC_VER) && _MSC_VER >= 1400 && defined(__cplusplus)
+/* Only a weaker, approximate equivalent exists. */
+#      define GC_ATTR_CONST __declspec(noalias)
 #    else
 #      define GC_ATTR_CONST /*< empty */
 #    endif
