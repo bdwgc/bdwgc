@@ -66,6 +66,17 @@ jobs:
             cmake_options: >-
               -Denable_cplusplus=on
               -DCFLAGS_EXTRA='-DLINT2 -analyze'
+          - os: windows-latest
+            build_type: Debug
+            c_compiler: cl
+            shared_libs: "off"
+            cmake_options: >-
+              -Denable_cplusplus=on
+              -DCMAKE_C_FLAGS_DEBUG='/fsanitize=address /MDd /Zi /Ob0 /Od'
+              -DCMAKE_CXX_FLAGS_DEBUG='/fsanitize=address /MDd /Zi /Ob0 /Od'
+              -DCMAKE_EXE_LINKER_FLAGS_DEBUG='/debug /INCREMENTAL:NO'
+              -DCMAKE_SHARED_LINKER_FLAGS_DEBUG='/debug /INCREMENTAL:NO'
+              -DCMAKE_MODULE_LINKER_FLAGS_DEBUG='/debug /INCREMENTAL:NO'
 
     steps:
       - uses: actions/checkout@v7
@@ -77,6 +88,36 @@ jobs:
         with:
           repository: bdwgc/libatomic_ops
           path: libatomic_ops
+
+      - name: Find MSVC ASan runtime
+        # Make the ASan DLL available to the test executables.
+        if: >-
+          ${{ matrix.c_compiler == 'cl'
+          && contains(matrix.cmake_options, '/fsanitize=address') }}
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} (
+            'Microsoft Visual Studio\Installer\vswhere.exe'
+          )
+          $asanDir = 'VC\Tools\MSVC\*\bin\Hostx64\x64'
+          $asanName = 'clang_rt.asan_dynamic-x86_64.dll'
+          $asanPattern = Join-Path $asanDir $asanName
+          $vswhereArgs = @(
+            '-latest',
+            '-products',
+            '*',
+            '-requires',
+            'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
+            '-find',
+            $asanPattern
+          )
+          $asanRuntime = & $vswhere @vswhereArgs |
+            Sort-Object -Descending | Select-Object -First 1
+          if (-not $asanRuntime) {
+            throw 'MSVC ASan runtime not found'
+          }
+          $asanBin = Split-Path -Parent $asanRuntime
+          Add-Content -Path $env:GITHUB_PATH -Value $asanBin
 
       - name: Configure CMake
         # Configure CMake in a build subdirectory.
@@ -103,6 +144,11 @@ jobs:
           ctest --build-config ${{ matrix.build_type }} --verbose --parallel
 
       - name: Test enforcing mprotect-based VDB
+        # MSVC ASan intercepts first-chance access-violation exceptions,
+        # preventing the collector from handling the write faults on
+        # self-protected pages used by the mprotect-based VDB, thus the
+        # test is skipped.
+        if: ${{ !contains(matrix.cmake_options, '/fsanitize=address') }}
         working-directory: ${{ github.workspace }}/build
         env:
           GC_USE_GETWRITEWATCH: "0"
