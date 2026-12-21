@@ -144,11 +144,6 @@ jobs:
           ctest --build-config ${{ matrix.build_type }} --verbose --parallel
 
       - name: Test enforcing mprotect-based VDB
-        # MSVC ASan intercepts first-chance access-violation exceptions,
-        # preventing the collector from handling the write faults on
-        # self-protected pages used by the mprotect-based VDB, thus the
-        # test is skipped.
-        if: ${{ !contains(matrix.cmake_options, '/fsanitize=address') }}
         working-directory: ${{ github.workspace }}/build
         env:
           GC_USE_GETWRITEWATCH: "0"
