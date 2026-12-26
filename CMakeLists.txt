@@ -1107,6 +1107,10 @@ if(BUILD_TESTING)
     target_link_libraries(hugetest PRIVATE gc gc_build_flags)
     add_test(NAME hugetest COMMAND hugetest)
 
+    add_executable(large_alloc_test tests/large_alloc.c ${NODIST_SRC})
+    target_link_libraries(large_alloc_test PRIVATE gc gc_build_flags)
+    add_test(NAME large_alloc_test COMMAND large_alloc_test)
+
     add_executable(leaktest tests/leak.c ${NODIST_SRC})
     target_link_libraries(leaktest PRIVATE gc gc_build_flags)
     add_test(NAME leaktest COMMAND leaktest)
