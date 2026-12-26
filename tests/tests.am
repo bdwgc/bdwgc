@@ -44,6 +44,11 @@ check_PROGRAMS += hugetest
 hugetest_SOURCES = tests/huge.c
 hugetest_LDADD = $(test_ldadd)
 
+TESTS += large_alloc_test$(EXEEXT)
+check_PROGRAMS += large_alloc_test
+large_alloc_test_SOURCES = tests/large_alloc.c
+large_alloc_test_LDADD = $(test_ldadd)
+
 TESTS += leaktest$(EXEEXT)
 check_PROGRAMS += leaktest
 leaktest_SOURCES = tests/leak.c
@@ -198,6 +203,7 @@ check-without-test-driver: $(TESTS)
 	./gctest$(EXEEXT)
 	./dbgfunctest$(EXEEXT)
 	./hugetest$(EXEEXT)
+	./large_alloc_test$(EXEEXT)
 	./leaktest$(EXEEXT)
 	./middletest$(EXEEXT)
 	./realloctest$(EXEEXT)

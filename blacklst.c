@@ -107,12 +107,29 @@ GC_bl_init(void)
 
 static word compute_total_stack_black_listed(void);
 
+/* Return the number of the entries set in `GC_old_stack_bl`. */
+static word
+number_of_stack_bl_entries(void)
+{
+  size_t i;
+  word result = 0;
+
+  for (i = 0; i < PHT_SIZE; i++) {
+    word bits = GC_old_stack_bl[i];
+
+    for (; bits != 0; bits &= bits - 1)
+      result++;
+  }
+  return result;
+}
+
 GC_INNER void
 GC_promote_black_lists(void)
 {
   word *very_old_normal_bl = GC_old_normal_bl;
   word *very_old_stack_bl = GC_old_stack_bl;
   word total_stack_black_listed; /*< number of bytes on stack blacklist */
+  word total_entries;
 
   GC_ASSERT(I_HOLD_LOCK());
   GC_old_normal_bl = GC_incomplete_normal_bl;
@@ -130,6 +147,17 @@ GC_promote_black_lists(void)
   if (total_stack_black_listed != 0)
     GC_black_list_spacing
         = HBLKSIZE * (GC_heapsize / total_stack_black_listed);
+  /*
+   * The above considers only the blocks which are already in the heap,
+   * which is not representative if the heap is small.  Do not expect the
+   * memory we get by expanding the heap to be better than the average of
+   * the whole table.
+   */
+  total_entries = number_of_stack_bl_entries();
+  /* If there are fewer entries, then the maximum below is what limits. */
+  if (total_entries > PHT_ENTRIES / MAXHINCR
+      && GC_black_list_spacing > HBLKSIZE * (PHT_ENTRIES / total_entries))
+    GC_black_list_spacing = HBLKSIZE * (PHT_ENTRIES / total_entries);
   if (GC_black_list_spacing < 3 * HBLKSIZE)
     GC_black_list_spacing = 3 * HBLKSIZE;
   if (GC_black_list_spacing > MAXHINCR * HBLKSIZE) {

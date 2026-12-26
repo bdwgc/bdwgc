@@ -76,9 +76,30 @@ GC_alloc_large(size_t lb_adjusted, int kind, unsigned flags, size_t align_m1)
   BZERO(&retry_info, sizeof(retry_info));
   /* Only a few iterations happen typically. */
   while (NULL == h) {
+#ifndef NO_BLACK_LISTING
+    word old_heapsize = GC_heapsize;
+#endif
+
     if (UNLIKELY(!GC_collect_or_expand(n_blocks, flags, &retry_info)))
       return NULL;
     h = GC_allochblk(lb_adjusted, kind, flags, align_m1);
+#ifndef NO_BLACK_LISTING
+    if (NULL == h && GC_heapsize > old_heapsize) {
+      /*
+       * The heap now has a free block which is big enough, thus the
+       * request has been rejected because of black-listing.
+       * `GC_black_list_spacing` is just an estimation done at the latest
+       * collection, it is too big for the actual distribution of the
+       * black-listed blocks.  Unless it is corrected, expanding the heap
+       * further might never help.  It is recomputed at the end of the
+       * next collection.
+       */
+      do {
+        GC_black_list_spacing /= 2;
+        h = GC_allochblk(lb_adjusted, kind, flags, align_m1);
+      } while (NULL == h && GC_black_list_spacing >= 3 * HBLKSIZE);
+    }
+#endif
   }
 
   GC_bytes_allocd += lb_adjusted;
