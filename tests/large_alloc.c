@@ -44,6 +44,61 @@
 /* It is a part of the root set.        */
 GC_word false_ptrs[N_FALSE_PTRS];
 
+/* A smaller distance, but only for the addresses near the heap.        */
+#define DENSE_SPACING (64 * 1024)
+#define N_DENSE_PTRS 4096
+#define N_FILL_OBJS 4096
+
+GC_word dense_ptrs[N_DENSE_PTRS];
+GC_word fill_objs[N_FILL_OBJS];
+
+/*
+ * Check that an object could be allocated when the heap is close to its
+ * limit, if there are many false pointers near the heap but not into it.
+ */
+static void
+test_dense_area(void)
+{
+  int i;
+  size_t heap_size = GC_get_heap_size();
+  GC_word start, first = ~(GC_word)0, last = 0;
+
+  /* Fill the heap. */
+  for (i = 0; i < N_FILL_OBJS; i++) {
+    GC_word a = (GC_word)GC_MALLOC_ATOMIC(8000);
+
+    if (0 == a)
+      CHECK_OUT_OF_MEMORY(NULL);
+    if (GC_get_heap_size() > heap_size)
+      break;
+    fill_objs[i] = a;
+    if (a < first)
+      first = a;
+    if (a > last)
+      last = a;
+  }
+
+  start = (first & ~(GC_word)(DENSE_SPACING - 1))
+          - (N_DENSE_PTRS / 2) * DENSE_SPACING;
+  for (i = 0; i < N_DENSE_PTRS; i++) {
+    GC_word a = start + (GC_word)i * DENSE_SPACING + DENSE_SPACING / 16;
+
+    if (a + DENSE_SPACING < first || a > last + DENSE_SPACING)
+      dense_ptrs[i] = a;
+  }
+  GC_gcollect();
+  GC_set_max_heap_size(GC_get_heap_size() + 3 * MB);
+  if (NULL == GC_MALLOC_ATOMIC(DENSE_SPACING + DENSE_SPACING / 2)) {
+    fprintf(stderr, "Object is not allocated near the heap limit\n");
+    exit(1);
+  }
+
+  for (i = 0; i < N_DENSE_PTRS; i++)
+    dense_ptrs[i] = 0;
+  for (i = 0; i < N_FILL_OBJS; i++)
+    fill_objs[i] = 0;
+}
+
 int
 main(void)
 {
@@ -60,6 +115,7 @@ main(void)
   if (!GC_expand_hp((size_t)(7 * MB)))
     CHECK_OUT_OF_MEMORY(NULL);
   GC_set_min_bytes_allocd(1);
+  test_dense_area();
   GC_set_max_heap_size(HEAP_LIMIT);
 
   for (phase = 0; phase < N_PHASES; phase++) {

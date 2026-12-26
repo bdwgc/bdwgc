@@ -154,7 +154,8 @@ GC_promote_black_lists(void)
    * the whole table.
    */
   total_entries = number_of_stack_bl_entries();
-  if (total_entries != 0
+  /* If there are fewer entries, then the maximum below is what limits. */
+  if (total_entries > PHT_ENTRIES / MAXHINCR
       && GC_black_list_spacing > HBLKSIZE * (PHT_ENTRIES / total_entries))
     GC_black_list_spacing = HBLKSIZE * (PHT_ENTRIES / total_entries);
   if (GC_black_list_spacing < 3 * HBLKSIZE)

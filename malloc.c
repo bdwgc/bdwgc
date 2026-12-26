@@ -94,8 +94,10 @@ GC_alloc_large(size_t lb_adjusted, int kind, unsigned flags, size_t align_m1)
        * further might never help.  It is recomputed at the end of the
        * next collection.
        */
-      GC_black_list_spacing /= 2;
-      h = GC_allochblk(lb_adjusted, kind, flags, align_m1);
+      do {
+        GC_black_list_spacing /= 2;
+        h = GC_allochblk(lb_adjusted, kind, flags, align_m1);
+      } while (NULL == h && GC_black_list_spacing >= 3 * HBLKSIZE);
     }
 #endif
   }
