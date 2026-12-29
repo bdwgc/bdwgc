@@ -681,13 +681,9 @@ GC_debug_strdup(const char *str, GC_EXTRA_PARAMS)
 GC_API GC_ATTR_MALLOC char *GC_CALL
 GC_debug_strndup(const char *str, size_t size, GC_EXTRA_PARAMS)
 {
-  char *copy;
-  /* `str` is expected to be non-`NULL`. */
-  size_t len = strlen(str);
+  size_t len = GC_strnlen(str, size);
+  char *copy = (char *)GC_debug_malloc_atomic(len + 1, PASS_EXTRA_PARAMS);
 
-  if (len > size)
-    len = size;
-  copy = (char *)GC_debug_malloc_atomic(len + 1, PASS_EXTRA_PARAMS);
   if (copy == NULL) {
 #ifndef MSWINCE
     errno = ENOMEM;

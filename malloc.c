@@ -501,6 +501,14 @@ GC_malloc_atomic_uncollectable(size_t lb)
 }
 #endif /* GC_ATOMIC_UNCOLLECTABLE */
 
+GC_INNER size_t
+GC_strnlen(const char *str, size_t max_len)
+{
+  const char *p = (const char *)memchr(str, '\0', max_len);
+
+  return p != NULL ? (size_t)(p - str) : max_len;
+}
+
 #if defined(REDIRECT_MALLOC) && !defined(REDIRECT_MALLOC_IN_HEADER)
 
 #  ifndef MSWINCE
@@ -649,11 +657,9 @@ strdup(const char *s)
 GC_API char *
 strndup(const char *str, size_t size)
 {
-  char *copy;
-  size_t len = strlen(str);
-  if (UNLIKELY(len > size))
-    len = size;
-  copy = (char *)REDIRECT_MALLOC_F(len + 1);
+  size_t len = GC_strnlen(str, size);
+  char *copy = (char *)REDIRECT_MALLOC_F(len + 1);
+
   if (UNLIKELY(NULL == copy)) {
 #    ifndef MSWINCE
     errno = ENOMEM;

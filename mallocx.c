@@ -614,12 +614,9 @@ GC_strdup(const char *s)
 GC_API GC_ATTR_MALLOC char *GC_CALL
 GC_strndup(const char *str, size_t size)
 {
-  char *copy;
-  /* Note: `str` is expected to be non-`NULL`. */
-  size_t len = strlen(str);
-  if (UNLIKELY(len > size))
-    len = size;
-  copy = (char *)GC_malloc_atomic(len + 1);
+  size_t len = GC_strnlen(str, size);
+  char *copy = (char *)GC_malloc_atomic(len + 1);
+
   if (UNLIKELY(NULL == copy)) {
 #ifndef MSWINCE
     errno = ENOMEM;
