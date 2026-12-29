@@ -903,6 +903,13 @@ GC_EXTERN GC_VAR_ATTR GC_warn_proc GC_current_warn_proc;
  */
 #define TRUSTED_STRING(s) COVERT_DATAFLOW_P(s)
 
+/*
+ * Bounded version of `strlen()`.  It returns the number of characters in
+ * `str` but not exceeding `max_len`, up to (but not including) the first NUL.
+ * This is guaranteed not to read more than `max_len` bytes.
+ */
+GC_INNER size_t GC_strnlen(const char *str, size_t max_len);
+
 #ifdef GC_READ_ENV_FILE
 /*
  * This routine scans `GC_envfile_content` for the specified environment
