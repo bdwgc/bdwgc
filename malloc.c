@@ -650,9 +650,9 @@ GC_API char *
 strndup(const char *str, size_t size)
 {
   char *copy;
-  size_t len = strlen(str);
-  if (UNLIKELY(len > size))
-    len = size;
+  size_t len = 0;
+  while (len < size && str[len] != '\0')
+    len++;
   copy = (char *)REDIRECT_MALLOC_F(len + 1);
   if (UNLIKELY(NULL == copy)) {
 #    ifndef MSWINCE

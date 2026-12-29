@@ -616,9 +616,9 @@ GC_strndup(const char *str, size_t size)
 {
   char *copy;
   /* Note: `str` is expected to be non-`NULL`. */
-  size_t len = strlen(str);
-  if (UNLIKELY(len > size))
-    len = size;
+  size_t len = 0;
+  while (len < size && str[len] != '\0')
+    len++;
   copy = (char *)GC_malloc_atomic(len + 1);
   if (UNLIKELY(NULL == copy)) {
 #ifndef MSWINCE

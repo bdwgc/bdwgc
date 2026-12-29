@@ -683,10 +683,9 @@ GC_debug_strndup(const char *str, size_t size, GC_EXTRA_PARAMS)
 {
   char *copy;
   /* `str` is expected to be non-`NULL`. */
-  size_t len = strlen(str);
-
-  if (len > size)
-    len = size;
+  size_t len = 0;
+  while (len < size && str[len] != '\0')
+    len++;
   copy = (char *)GC_debug_malloc_atomic(len + 1, PASS_EXTRA_PARAMS);
   if (copy == NULL) {
 #ifndef MSWINCE
