@@ -17,7 +17,7 @@
 [![GitHub Actions status (format check)](https://github.com/bdwgc/bdwgc/actions/workflows/format-check.yml/badge.svg?event=push)](https://github.com/bdwgc/bdwgc/actions/workflows/format-check.yml?query=branch%3Amaster)
 [![GitHub Actions status (CSA check)](https://github.com/bdwgc/bdwgc/actions/workflows/csa-check.yml/badge.svg?event=push)](https://github.com/bdwgc/bdwgc/actions/workflows/csa-check.yml?query=branch%3Amaster)
 [![GitHub Actions status (spell-check)](https://github.com/bdwgc/bdwgc/actions/workflows/spell-check.yml/badge.svg?event=push)](https://github.com/bdwgc/bdwgc/actions/workflows/spell-check.yml?query=branch%3Amaster)
-[![CodeQL](https://github.com/bdwgc/bdwgc/workflows/CodeQL/badge.svg)](https://github.com/bdwgc/bdwgc/actions/workflows/CodeQL.yml?query=branch%3Amaster)
+[![GitHub Actions status (CodeQL)](https://github.com/bdwgc/bdwgc/actions/workflows/CodeQL.yml/badge.svg?event=push)](https://github.com/bdwgc/bdwgc/actions/workflows/CodeQL.yml?query=branch%3Amaster)
 [![Coverage status (Codecov)](https://codecov.io/github/bdwgc/bdwgc/coverage.svg?branch=master)](https://app.codecov.io/github/bdwgc/bdwgc?branch=master)
 [![Coverage status (Coveralls)](https://coveralls.io/repos/github/bdwgc/bdwgc/badge.svg?branch=master)](https://coveralls.io/github/bdwgc/bdwgc)
 [![Coverity Scan build status](https://scan.coverity.com/projects/32099/badge.svg)](https://scan.coverity.com/projects/bdwgc-bdwgc)
