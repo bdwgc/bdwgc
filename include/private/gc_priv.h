@@ -907,19 +907,7 @@ GC_EXTERN GC_VAR_ATTR GC_warn_proc GC_current_warn_proc;
  * Bounded version of `strlen`: returns the number of characters in `str`,
  * not exceeding `max_len`, up to (but not including) the first NUL.
  */
-GC_INLINE size_t
-GC_strnlen(const char *str, size_t max_len)
-{
-#ifdef HAVE_STRNLEN
-  return strnlen(str, max_len);
-#else
-  size_t len = 0;
-
-  while (len < max_len && str[len] != '\0')
-    len++;
-  return len;
-#endif
-}
+GC_INNER size_t GC_strnlen(const char *str, size_t max_len);
 
 #ifdef GC_READ_ENV_FILE
 /*

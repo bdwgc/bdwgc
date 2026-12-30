@@ -872,7 +872,7 @@ CFLAGS="$old_CFLAGS"
 # Check for `strnlen`.
 AC_MSG_CHECKING(for strnlen)
 old_CFLAGS="$CFLAGS"
-CFLAGS="$CFLAGS $CFLAGS_EXTRA"
+CFLAGS="$CFLAGS $CFLAGS_EXTRA -Werror"
 AC_LINK_IFELSE([AC_LANG_PROGRAM([#include <string.h>],
                                 [size_t n = strnlen("", 0); (void)n;])],
   [AC_MSG_RESULT(yes)

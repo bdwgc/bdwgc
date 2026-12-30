@@ -18,6 +18,7 @@
 
 #include <limits.h>
 #include <stdarg.h>
+#include <string.h>
 
 #if defined(SOLARIS) && defined(THREADS)
 #  include <sys/syscall.h>
@@ -610,8 +611,6 @@ fill_prof_stats(struct GC_prof_stats_s *pstats)
   pstats->expl_freed_bytes_since_gc = GC_bytes_freed; /*< since gc-7.7 */
   pstats->obtained_from_os_bytes = GC_our_mem_bytes;  /*< since gc-8.2 */
 }
-
-#  include <string.h> /*< for `memset()` */
 
 GC_API size_t GC_CALL
 GC_get_prof_stats(struct GC_prof_stats_s *pstats, size_t stats_sz)
@@ -2347,6 +2346,20 @@ GC_get_abort_func(void)
 #endif
   READER_UNLOCK();
   return fn;
+}
+
+GC_INNER size_t
+GC_strnlen(const char *str, size_t max_len)
+{
+#ifdef HAVE_STRNLEN
+  return strnlen(str, max_len);
+#else
+  size_t len = 0;
+
+  while (len < max_len && str[len] != '\0')
+    len++;
+  return len;
+#endif
 }
 
 #if defined(NEED_SNPRINTF_SLDS) /* && GC_DISABLE_SNPRINTF */
