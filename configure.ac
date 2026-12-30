@@ -869,6 +869,17 @@ AC_LINK_IFELSE([AC_LANG_PROGRAM([#include <setjmp.h>],
    AC_DEFINE([GC_NO_SIGSETJMP], [1], [Missing `sigsetjmp` function.])])
 CFLAGS="$old_CFLAGS"
 
+# Check for `strnlen`.
+AC_MSG_CHECKING(for strnlen)
+old_CFLAGS="$CFLAGS"
+CFLAGS="$CFLAGS $CFLAGS_EXTRA"
+AC_LINK_IFELSE([AC_LANG_PROGRAM([#include <string.h>],
+                                [size_t n = strnlen("", 0); (void)n;])],
+  [AC_MSG_RESULT(yes)
+   AC_DEFINE([HAVE_STRNLEN], [1], [Define to use `strnlen` function.])],
+  [AC_MSG_RESULT(no)])
+CFLAGS="$old_CFLAGS"
+
 # Build with `GC_wcsdup` support if possible.
 AC_MSG_CHECKING(for wcslen)
 old_CFLAGS="$CFLAGS"

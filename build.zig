@@ -376,6 +376,9 @@ pub fn build(b: *std.Build) void {
         }
     }
 
+    // `strnlen` is available.
+    flags.append(b.allocator, "-D HAVE_STRNLEN") catch unreachable;
+
     // Build with `GC_wcsdup` support (`wcslen` is available).
     flags.append(b.allocator, "-D GC_REQUIRE_WCSDUP") catch unreachable;
 

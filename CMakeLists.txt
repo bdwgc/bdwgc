@@ -705,6 +705,12 @@ if(NOT HAVE_SIGSETJMP)
     list(APPEND GC_DEFINITIONS GC_NO_SIGSETJMP)
 endif()
 
+# Check for `strnlen`.
+check_symbol_exists(strnlen string.h HAVE_STRNLEN)
+if(HAVE_STRNLEN)
+    list(APPEND GC_DEFINITIONS HAVE_STRNLEN)
+endif()
+
 # Build with `GC_wcsdup` support if possible.
 check_symbol_exists(wcslen wchar.h HAVE_WCSLEN)
 if(HAVE_WCSLEN)
