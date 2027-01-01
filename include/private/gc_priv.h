@@ -4617,10 +4617,12 @@ GC_INNER void GC_init_linux_data_start(void);
 #endif
 
 #ifdef NEED_PROC_MAPS
-#  if defined(CHECK_SOFT_VDB) && defined(MPROTECT_VDB)        \
-      || defined(INCLUDE_LINUX_THREAD_DESCR) || defined(IA64) \
-      || defined(REDIR_MALLOC_AND_LINUX_THREADS)              \
-      || defined(USE_PROC_FOR_LIBRARIES)
+#  if defined(CHECK_SOFT_VDB) && defined(MPROTECT_VDB) \
+      || defined(INCLUDE_LINUX_THREAD_DESCR)           \
+      || (defined(LINUX) && defined(IA64))             \
+      || defined(REDIR_MALLOC_AND_LINUX_THREADS)       \
+      || (defined(USE_PROC_FOR_LIBRARIES)              \
+          && defined(UNIX_GENERIC_DYNAMIC_LOADING))
 /*
  * Assign various fields of the first line in `maps_ptr` to `*p_start`,
  * `*p_end`, `*p_prot`, `*p_maj_dev` and `*p_mapping_name`.
@@ -4632,7 +4634,8 @@ GC_INNER const char *GC_parse_map_entry(const char *maps_ptr, ptr_t *p_start,
                                         unsigned *p_maj_dev,
                                         const char **p_mapping_name);
 #  endif
-#  if defined(IA64) || defined(INCLUDE_LINUX_THREAD_DESCR) \
+#  if defined(INCLUDE_LINUX_THREAD_DESCR)  \
+      || (defined(LINUX) && defined(IA64)) \
       || (defined(CHECK_SOFT_VDB) && defined(MPROTECT_VDB))
 /*
  * Try to read the backing store base from `/proc/self/maps` file.
@@ -4643,7 +4646,6 @@ GC_INNER const char *GC_parse_map_entry(const char *maps_ptr, ptr_t *p_start,
 GC_INNER GC_bool GC_enclosing_writable_mapping(ptr_t addr, ptr_t *startp,
                                                ptr_t *endp);
 #  endif
-
 /*
  * Copy the contents of `/proc/self/maps` file to a buffer in our
  * address space.  Return the address of the buffer.
