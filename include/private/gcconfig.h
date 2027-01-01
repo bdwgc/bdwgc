@@ -3291,12 +3291,6 @@ EXTERN_C_BEGIN
 #  define NEED_FIND_LIMIT
 #endif
 
-#if defined(LINUX)                                       \
-    && (defined(USE_PROC_FOR_LIBRARIES) || defined(IA64) \
-        || !defined(SMALL_CONFIG))
-#  define NEED_PROC_MAPS
-#endif
-
 #if defined(LINUX) || defined(HURD) || defined(__GLIBC__)
 #  define REGISTER_LIBRARIES_EARLY
 /*
@@ -3342,6 +3336,29 @@ extern GC_VAR_ATTR ptr_t GC_data_start;
  * sometimes as the only reference.
  */
 #  define INCLUDE_LINUX_THREAD_DESCR
+#elif defined(CPPCHECK) && (defined(GC_WIN32_THREADS) || !defined(THREADS))
+#  undef INCLUDE_LINUX_THREAD_DESCR
+#endif
+
+#if defined(DYNAMIC_LOADING) && !defined(ANY_MSWIN)                 \
+    && ((defined(ANY_BSD) || defined(LINUX)) && defined(__ELF__)    \
+        || (defined(SOLARISDL) && !defined(USE_PROC_FOR_LIBRARIES)) \
+        || defined(DGUX) || defined(HURD) || defined(NACL)          \
+        || defined(SCO_ELF) || defined(SERENITY))
+/* Dynamic loading code for Linux, Solaris or similar OS running ELF. */
+#  define UNIX_GENERIC_DYNAMIC_LOADING
+#elif defined(CPPCHECK)
+#  undef UNIX_GENERIC_DYNAMIC_LOADING
+#endif
+
+#if defined(LINUX) && defined(__ELF__) && !defined(SMALL_CONFIG)        \
+    || (!defined(ANY_MSWIN) && defined(UNIX_GENERIC_DYNAMIC_LOADING)    \
+        && defined(DYNAMIC_LOADING) && defined(USE_PROC_FOR_LIBRARIES)) \
+    || (defined(CHECK_SOFT_VDB) && defined(MPROTECT_VDB))               \
+    || defined(INCLUDE_LINUX_THREAD_DESCR) || defined(IA64)
+#  define NEED_PROC_MAPS
+#elif defined(CPPCHECK)
+#  undef NEED_PROC_MAPS
 #endif
 
 #ifndef CPPCHECK

@@ -309,10 +309,12 @@ GC_get_maps(void)
  * offsets anywhere, which is safer anyway.
  */
 
-#  if defined(CHECK_SOFT_VDB) && defined(MPROTECT_VDB)        \
-      || defined(INCLUDE_LINUX_THREAD_DESCR) || defined(IA64) \
-      || defined(REDIR_MALLOC_AND_LINUX_THREADS)              \
-      || defined(USE_PROC_FOR_LIBRARIES)
+#  if defined(CHECK_SOFT_VDB) && defined(MPROTECT_VDB) \
+      || defined(INCLUDE_LINUX_THREAD_DESCR)           \
+      || (defined(LINUX) && defined(IA64))             \
+      || defined(REDIR_MALLOC_AND_LINUX_THREADS)       \
+      || (defined(USE_PROC_FOR_LIBRARIES)              \
+          && defined(UNIX_GENERIC_DYNAMIC_LOADING))
 GC_INNER const char *
 GC_parse_map_entry(const char *maps_ptr, ptr_t *p_start, ptr_t *p_end,
                    const char **p_prot, unsigned *p_maj_dev,
@@ -370,7 +372,8 @@ GC_parse_map_entry(const char *maps_ptr, ptr_t *p_start, ptr_t *p_end,
 }
 #  endif
 
-#  if defined(IA64) || defined(INCLUDE_LINUX_THREAD_DESCR) \
+#  if defined(INCLUDE_LINUX_THREAD_DESCR)  \
+      || (defined(LINUX) && defined(IA64)) \
       || (defined(CHECK_SOFT_VDB) && defined(MPROTECT_VDB))
 GC_INNER GC_bool
 GC_enclosing_writable_mapping(ptr_t addr, ptr_t *startp, ptr_t *endp)
@@ -398,7 +401,7 @@ GC_enclosing_writable_mapping(ptr_t addr, ptr_t *startp, ptr_t *endp)
   }
   return FALSE;
 }
-#  endif /* IA64 || INCLUDE_LINUX_THREAD_DESCR */
+#  endif
 
 #  ifdef REDIR_MALLOC_AND_LINUX_THREADS
 GC_INNER GC_bool
@@ -441,22 +444,6 @@ GC_text_mapping(const char *nm, ptr_t *startp, ptr_t *endp)
   return FALSE;
 }
 #  endif /* REDIR_MALLOC_AND_LINUX_THREADS */
-
-#  ifdef IA64
-static ptr_t
-backing_store_base_from_proc(void)
-{
-  ptr_t my_start, my_end;
-
-  GC_ASSERT(I_HOLD_LOCK());
-  if (!GC_enclosing_writable_mapping(GC_save_regs_in_stack(), &my_start,
-                                     &my_end)) {
-    GC_COND_LOG_PRINTF("Failed to find backing store base from /proc\n");
-    return NULL;
-  }
-  return my_start;
-}
-#  endif
 
 #endif /* NEED_PROC_MAPS */
 
@@ -1246,6 +1233,20 @@ GC_get_register_stack_base(void)
 #endif /* HPUX && IA64 */
 
 #if defined(LINUX) && defined(IA64)
+static ptr_t
+backing_store_base_from_proc(void)
+{
+  ptr_t my_start, my_end;
+
+  GC_ASSERT(I_HOLD_LOCK());
+  if (!GC_enclosing_writable_mapping(GC_save_regs_in_stack(), &my_start,
+                                     &my_end)) {
+    GC_COND_LOG_PRINTF("Failed to find backing store base from /proc\n");
+    return NULL;
+  }
+  return my_start;
+}
+
 #  ifdef USE_LIBC_PRIVATES
 EXTERN_C_BEGIN
 #    pragma weak __libc_ia64_register_backing_store_base

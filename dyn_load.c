@@ -221,13 +221,7 @@ GC_register_dynamic_libraries(void)
 #    define ELFSIZE ARCH_ELFSIZE
 #  endif
 
-#  if defined(DGUX) || defined(HURD) || defined(NACL) || defined(SCO_ELF) \
-      || defined(SERENITY)                                                \
-      || (defined(SOLARISDL) && !defined(USE_PROC_FOR_LIBRARIES))         \
-      || ((defined(ANY_BSD) || defined(LINUX)) && defined(__ELF__))
-/* Dynamic loading code for Linux, Solaris or similar OS running ELF. */
-#    define UNIX_GENERIC_DYNAMIC_LOADING
-
+#  ifdef UNIX_GENERIC_DYNAMIC_LOADING
 #    include <stddef.h>
 #    if !defined(OPENBSD) && !defined(HOST_ANDROID)
 /*
@@ -289,7 +283,7 @@ EXTERN_C_BEGIN
 #      include <link.h>
 EXTERN_C_END
 #    endif
-#  endif /* DGUX || HURD || NACL || ... || (ANY_BSD || LINUX) && __ELF__ */
+#  endif
 
 #  if !(defined(CPPCHECK) || defined(UNIX_GENERIC_DYNAMIC_LOADING) \
         || defined(AIX) || defined(DARWIN) || defined(IRIX5)       \
