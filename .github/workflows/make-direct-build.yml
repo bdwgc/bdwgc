@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
 
       matrix:
-        os: [macos-latest, ubuntu-26.04-arm, ubuntu-latest, windows-latest]
+        os: [macos-26-intel, ubuntu-26.04-arm, ubuntu-latest, windows-latest]
         c_compiler: [clang, gcc]
         cflags_extra:
           - -DGC_THREADS -DPARALLEL_MARK -DTHREAD_LOCAL_ALLOC
