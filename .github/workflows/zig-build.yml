@@ -24,7 +24,7 @@ jobs:
 
       matrix:
         zig_version: ["0.17.1"]
-        os: [macos-latest, ubuntu-latest, windows-latest]
+        os: [macos-26-intel, ubuntu-latest, windows-latest]
         ttriple: [native, native-native-msvc, x86-windows-gnu]
         build_cord: [true]
         cplusplus: [true]
@@ -41,9 +41,9 @@ jobs:
         thread_local_alloc: [false, true]
         threads: [false, true]
         exclude:
-          - os: macos-latest
+          - os: macos-26-intel
             ttriple: native-native-msvc
-          - os: macos-latest
+          - os: macos-26-intel
             ttriple: x86-windows-gnu
           - os: ubuntu-latest
             ttriple: native-native-msvc
@@ -62,7 +62,7 @@ jobs:
           - threads: false
             thread_local_alloc: true
           # The following ones are long-running jobs, thus excluded.
-          - os: macos-latest
+          - os: macos-26-intel
             gc_debug: true
             rwlock: true
           # The following ones just to reduce amount of jobs.
@@ -86,26 +86,26 @@ jobs:
             redirect_malloc: true
           - gc_debug: true
             thread_local_alloc: false
-          - os: macos-latest
+          - os: macos-26-intel
             munmap: false
             threads: false
-          - os: macos-latest
+          - os: macos-26-intel
             munmap: false
             rwlock: true
-          - os: macos-latest
+          - os: macos-26-intel
             rwlock: true
             thread_local_alloc: false
-          - os: macos-latest
+          - os: macos-26-intel
             parallel_mark: false
             rwlock: true
-          - os: macos-latest
+          - os: macos-26-intel
             munmap: false
             redirect_malloc: false
-          - os: macos-latest
+          - os: macos-26-intel
             redirect_malloc: false
             threads: true
             thread_local_alloc: false
-          - os: macos-latest
+          - os: macos-26-intel
             parallel_mark: false
             redirect_malloc: false
             threads: true

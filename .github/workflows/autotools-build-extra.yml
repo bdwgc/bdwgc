@@ -50,7 +50,7 @@ jobs:
               -D DBG_HDRS_ALL -D LINUX_VER_STATIC_CHECK
               -D NO_LINUX_VER_RUNTIME_CHECK -D SHORT_DBG_HDRS
               -D _FORTIFY_SOURCE=2
-          - os: macos-latest
+          - os: macos-26-intel
             conf_options: >-
               --disable-gc-dump --disable-handle-fork --enable-cplusplus
               --enable-large-config
@@ -61,7 +61,7 @@ jobs:
             conf_options: --disable-gcj-support --enable-cplusplus
             cflags_extra: -D SIMULATE_LOST_SIGNALS -D TRACE_BUF -O3
             c_compiler: gcc
-          - os: macos-latest
+          - os: macos-26-intel
             conf_options: >-
               --disable-handle-fork --disable-munmap --disable-threads
               --enable-checksums --enable-gc-assertions
@@ -74,7 +74,7 @@ jobs:
               -D DEFAULT_VDB -D TEST_WITH_SYSTEM_MALLOC
               -D _FORTIFY_SOURCE=2 -march=native
             fetch_libatomic_ops: true
-          - os: macos-latest
+          - os: macos-26-intel
             conf_options: >-
               --disable-munmap --disable-shared
               --disable-threads-discovery --enable-cplusplus
@@ -93,7 +93,7 @@ jobs:
             cflags_extra: >-
               -D GC_GCJ_MARK_DESCR_OFFSET=32 -D _FORTIFY_SOURCE=2 -m32
             install_multilib: true
-          - os: macos-latest
+          - os: macos-26-intel
             conf_options: --disable-thread-local-alloc --enable-gc-assertions
             cflags_extra: >-
               -D DARWIN_PARSE_STACK -D DONT_INCLUDE_LEAK_DETECTOR
@@ -153,7 +153,7 @@ jobs:
             conf_options: --disable-shared --disable-threads
             cflags_extra: -D GC_VAR_ATTR=__thread
             c_compiler: gcc
-          - os: macos-latest
+          - os: macos-26-intel
             conf_options: >-
               --disable-shared --disable-threads --enable-cplusplus
               --enable-redirect-malloc
@@ -277,7 +277,7 @@ jobs:
               --enable-redirect-malloc
             cflags_extra: -O3 -fanalyzer
             c_compiler: gcc
-          - os: macos-latest
+          - os: macos-26-intel
             conf_options: >-
               --disable-throw-bad-alloc-library --enable-cplusplus
               --enable-gc-assertions --enable-handle-fork=manual
@@ -294,7 +294,7 @@ jobs:
               -D TEST_PAGES_EXECUTABLE -D _FORTIFY_SOURCE=2
             c_compiler: gcc
             install_libatomic_ops: true
-          - os: macos-latest
+          - os: macos-26-intel
             conf_options: --enable-cplusplus
           - os: ubuntu-latest
             conf_options: --enable-cplusplus
